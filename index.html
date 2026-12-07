@@ -16,15 +16,21 @@
     <script>
       (function () {
         var meta = document.querySelector('meta[name="build"]');
-        var current = meta && meta.content;
-        if (!current || current.indexOf("__BUILD") === 0) return;
-        var params = new URLSearchParams(location.search);
-        fetch("./version.json?t=" + Date.now(), { cache: "no-store" })
+        var current = (meta && meta.content) || "";
+        var onCdn = location.hostname.indexOf("jsdelivr.net") !== -1;
+        if (!onCdn && (!current || current.indexOf("__BUILD") === 0)) return;
+        var here = current;
+        if (onCdn) {
+          var at = location.pathname.split("@")[1] || "";
+          here = at.split("/")[0];
+        }
+        fetch("https://api.github.com/repos/ceifly/windowsill/commits/main", { cache: "no-store" })
           .then(function (res) { return res.ok ? res.json() : null; })
           .then(function (data) {
-            if (!data || !data.build || data.build === current) return;
-            params.set("build", data.build);
-            location.replace(location.pathname + "?" + params.toString() + location.hash);
+            var sha = data && data.sha;
+            if (!sha || sha === here) return;
+            var next = "https://cdn.jsdelivr.net/gh/ceifly/windowsill@" + sha + "/index.html" + location.search + location.hash;
+            location.replace(next);
           })
           .catch(function () {});
       })();

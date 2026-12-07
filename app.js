@@ -354,8 +354,10 @@ function drawMoon(canvas, phase) {
 
 function asset(path) {
   const build = document.querySelector('meta[name="build"]')?.content || "";
-  if (!build || build.startsWith("__BUILD")) return path;
-  return `${path}${path.includes("?") ? "&" : "?"}v=${encodeURIComponent(build)}`;
+  const clean = path.replace(/^\.\//, "").split("?")[0];
+  if (!build || build.startsWith("__BUILD")) return `./${clean}`;
+  if (location.hostname.indexOf("jsdelivr.net") !== -1) return `./${clean}`;
+  return `https://cdn.jsdelivr.net/gh/ceifly/windowsill@${build}/${clean}`;
 }
 
 export function paintingName(phase, kind) {
