@@ -352,6 +352,12 @@ function drawMoon(canvas, phase) {
   context.restore();
 }
 
+function asset(path) {
+  const build = document.querySelector('meta[name="build"]')?.content || "";
+  if (!build || build.startsWith("__BUILD")) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}v=${encodeURIComponent(build)}`;
+}
+
 export function paintingName(phase, kind) {
   if (kind === "rain" || kind === "thunder") return "rain";
   if (kind === "snow") return "snow";
@@ -665,8 +671,8 @@ function init() {
     const viewName = paintingName(phase, kind);
     const viewEl = document.querySelector("#view");
     if (viewEl) {
-      const nextSrc = `./views/${viewName}.jpg`;
-      if (!viewEl.getAttribute("src")?.endsWith(`${viewName}.jpg`)) viewEl.src = nextSrc;
+      const nextSrc = asset(`./views/${viewName}.jpg`);
+      if (!viewEl.getAttribute("src")?.includes(`/${viewName}.jpg`)) viewEl.src = nextSrc;
     }
     room.dataset.lamp = phase === "night" ? "on" : phase === "dusk" ? "dim" : "off";
 
@@ -727,8 +733,8 @@ function init() {
     const look = view.droop && view.leaves ? "droop" : "grown";
     plant.dataset.look = look;
     const plantImg = plant.querySelector(".plant-view");
-    if (plantImg && !plantImg.getAttribute("src").endsWith(`plant-${look}.png`)) {
-      plantImg.src = `./views/plant-${look}.png`;
+    if (plantImg && !plantImg.getAttribute("src")?.includes(`plant-${look}.png`)) {
+      plantImg.src = asset(`./views/plant-${look}.png`);
     }
     waterButton.disabled = view.wateredToday;
     waterButton.textContent = view.wateredToday ? "今天浇过了" : "浇水";

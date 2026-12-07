@@ -1120,7 +1120,7 @@ body {
 }
 
 body {
-  background: #d7eaf0 url("./views/ui-bg.jpg") center / cover fixed;
+  background: #d7eaf0 url("./views/ui-bg.jpg?v=__BUILD_ID__") center / cover fixed;
 }
 
 .plant-art,
@@ -1189,7 +1189,7 @@ body {
   right: -8px;
   bottom: -8px;
   height: 16px;
-  background: url("./views/stroke.jpg") center / 100% 100% no-repeat;
+  background: url("./views/stroke.jpg?v=__BUILD_ID__") center / 100% 100% no-repeat;
   mix-blend-mode: multiply;
   opacity: 0.9;
   pointer-events: none;
