@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#e9dcc3" />
+    <meta name="theme-color" content="#f5f1e6" />
     <meta name="build" content="__BUILD_ID__" />
     <meta name="description" content="窗台：一幅跟着所在城市天气与天色变化的油画窗景。写下今天，养一盆记得浇水的绿萝。" />
     <title>窗台</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e7d7c3'/%3E%3Crect x='6' y='5' width='20' height='16' fill='%238ec5e8' stroke='%238b5a34' stroke-width='2'/%3E%3Cpath d='M16 5v16M6 13h20' stroke='%238b5a34' stroke-width='2'/%3E%3Crect x='4' y='22' width='24' height='5' rx='1' fill='%23c49258'/%3E%3C/svg%3E" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23fffcf5'/%3E%3Cpath d='M9 26V15a9 9 0 0 1 18 0v11z' fill='%23cde8f6' stroke='%232a8579' stroke-width='2'/%3E%3Ccircle cx='21.5' cy='12.5' r='3' fill='%23f2bd4e'/%3E%3Cpath d='M18 6v20M9 17.5h18' stroke='%232a8579' stroke-width='1.5' opacity='.65'/%3E%3Cpath d='M13.5 25c0-3 2.3-4.6 4.5-4.6 0 2.7-1.6 4.6-4.5 4.6z' fill='%2352a362'/%3E%3Crect x='6.5' y='25.5' width='23' height='3.5' rx='1.75' fill='%23dba968'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./styles.css?v=__BUILD_ID__" />
     <script>
       (function () {
@@ -36,7 +36,7 @@
       })();
     </script>
   </head>
-  <body>
+  <body data-phase="day">
     <svg class="defs" aria-hidden="true" focusable="false">
       <defs>
         <filter id="rough" x="-6%" y="-14%" width="112%" height="128%" color-interpolation-filters="sRGB">
@@ -51,13 +51,13 @@
           <feGaussianBlur stdDeviation="2.6" />
         </filter>
         <linearGradient id="temp-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#e2b65a" stop-opacity="0.5" />
-          <stop offset="1" stop-color="#e2b65a" stop-opacity="0" />
+          <stop offset="0" stop-color="#d89f3c" stop-opacity="0.34" />
+          <stop offset="1" stop-color="#d89f3c" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="day-bar" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#3d6ea6" />
-          <stop offset="0.55" stop-color="#e2b65a" />
-          <stop offset="1" stop-color="#b8573f" />
+          <stop offset="0" stop-color="#3a6ea5" />
+          <stop offset="0.55" stop-color="#dfa84a" />
+          <stop offset="1" stop-color="#b94e34" />
         </linearGradient>
 
         <symbol id="wx-clear" viewBox="0 0 24 24">
@@ -95,75 +95,218 @@
     <header class="top">
       <div class="brand-row">
         <div class="brand-lockup">
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="34" height="34">
+              <defs>
+                <linearGradient id="logo-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#9fd5f2" />
+                  <stop offset="100%" stop-color="#e5f4fc" />
+                </linearGradient>
+                <linearGradient id="logo-sill" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#e7be7c" />
+                  <stop offset="100%" stop-color="#d49e56" />
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" width="34" height="34" rx="10" fill="#ffffff" stroke="#e4dac8" stroke-width="1.2" />
+              <path d="M9.5 25.5V15a8.5 8.5 0 0 1 17 0v10.5Z" fill="url(#logo-sky)" stroke="#2a8579" stroke-width="1.65" stroke-linejoin="round" />
+              <circle cx="21.5" cy="12.6" r="2.8" fill="#f5bd4a" />
+              <path d="M18 6.8v18.7M9.8 17.4h16.4" stroke="#2a8579" stroke-width="1.2" opacity="0.55" />
+              <path d="M12.8 25.2c.2-3 2.2-4.6 4.7-4.5-.2 2.8-1.9 4.6-4.7 4.5Z" fill="#52a362" />
+              <path d="M17.8 25.2c0-2 1.4-3.3 3.2-3.4 0 2-1.2 3.4-3.2 3.4Z" fill="#77bf7f" />
+              <rect x="6.8" y="25.2" width="22.4" height="3.4" rx="1.7" fill="url(#logo-sill)" />
+            </svg>
+          </span>
           <h1 class="brand">窗台</h1>
-          <span class="brand-seal" aria-hidden="true">静</span>
+          <button type="button" class="preview-flag" id="preview-flag" hidden title="点击恢复实时天气">试看中 · 恢复</button>
         </div>
         <p class="brand-note">留一点时间，给风景和自己</p>
-        <p class="preview-flag" id="preview-flag" hidden>预览</p>
       </div>
-      <p class="notice" id="notice">今日留意</p>
+
+      <p class="notice" id="notice" title="今日留意">今日留意</p>
+
       <div class="top-actions">
-        <button type="button" class="paint city-btn" id="city-button" aria-haspopup="dialog">上海</button>
-        <button type="button" class="paint icon-btn" id="sound" aria-pressed="false" aria-label="打开声音" title="环境声（S）">
-          <svg class="icon-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path fill="currentColor" d="M3.5 9.2h4.2L13 5v14l-5.3-4.2H3.5z" />
-            <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M16 9.2c1.1.9 1.7 1.9 1.7 2.8s-.6 1.9-1.7 2.8" />
-            <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M18.2 7c1.8 1.5 2.8 3.1 2.8 5s-1 3.5-2.8 5" />
+        <button type="button" class="paint city-btn" id="city-button" aria-haspopup="dialog" title="切换城市（C）">
+          <svg class="btn-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 21s6.5-5.2 6.5-10.7a6.5 6.5 0 1 0-13 0C5.5 15.8 12 21 12 21Z" />
+            <circle cx="12" cy="10.3" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7" />
           </svg>
-          <svg class="icon-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <span class="city-btn-text" id="city-btn-text">上海</span>
+        </button>
+
+        <div class="scene-menu-wrap">
+          <button type="button" class="paint icon-btn" id="scene-button" aria-expanded="false" aria-controls="scene-popover" aria-label="窗景试看与音量" title="试看天色与音量（V）">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.75" />
+              <path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M12 3v2.2M12 18.8V21M4.2 12H2M22 12h-2.2M6.3 6.3l1.5 1.5M16.2 16.2l1.5 1.5M17.7 6.3l-1.5 1.5M7.8 16.2l-1.5 1.5" />
+            </svg>
+          </button>
+
+          <div class="scene-popover" id="scene-popover" hidden role="dialog" aria-label="窗景试看与环境声设置">
+            <div class="popover-head">
+              <strong>窗景试看</strong>
+              <button type="button" class="popover-reset" id="scene-reset">恢复实时</button>
+            </div>
+
+            <div class="popover-group">
+              <span class="popover-label">天色</span>
+              <div class="seg-group" id="phase-picker" role="group" aria-label="选择天色">
+                <button type="button" class="seg-btn" data-phase="auto" aria-pressed="true">实时</button>
+                <button type="button" class="seg-btn" data-phase="dawn" aria-pressed="false">黎明</button>
+                <button type="button" class="seg-btn" data-phase="day" aria-pressed="false">白天</button>
+                <button type="button" class="seg-btn" data-phase="dusk" aria-pressed="false">黄昏</button>
+                <button type="button" class="seg-btn" data-phase="night" aria-pressed="false">夜晚</button>
+              </div>
+            </div>
+
+            <div class="popover-group">
+              <span class="popover-label">天气</span>
+              <div class="seg-group seg-wrap" id="weather-picker" role="group" aria-label="选择天气">
+                <button type="button" class="seg-btn" data-code="auto" aria-pressed="true">实时</button>
+                <button type="button" class="seg-btn" data-code="0" aria-pressed="false">晴</button>
+                <button type="button" class="seg-btn" data-code="2" aria-pressed="false">多云</button>
+                <button type="button" class="seg-btn" data-code="3" aria-pressed="false">阴</button>
+                <button type="button" class="seg-btn" data-code="45" aria-pressed="false">雾</button>
+                <button type="button" class="seg-btn" data-code="61" aria-pressed="false">雨</button>
+                <button type="button" class="seg-btn" data-code="73" aria-pressed="false">雪</button>
+                <button type="button" class="seg-btn" data-code="95" aria-pressed="false">雷雨</button>
+              </div>
+            </div>
+
+            <div class="popover-row">
+              <label class="popover-label" for="volume-slider">环境声量</label>
+              <input type="range" class="volume-slider" id="volume-slider" min="0" max="100" value="65" aria-label="环境声音量" />
+            </div>
+
+            <div class="popover-row">
+              <span class="popover-label">窗台小猫</span>
+              <button type="button" class="toggle-pill" id="cat-toggle" aria-pressed="false">唤来小猫</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="paint icon-btn" id="sound" aria-pressed="false" aria-label="打开声音" title="环境声（S）">
+          <svg class="icon-on" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
             <path fill="currentColor" d="M3.5 9.2h4.2L13 5v14l-5.3-4.2H3.5z" />
-            <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M16.2 9.2l4.6 5.6M20.8 9.2l-4.6 5.6" />
+            <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M16 9.2c1.1.9 1.7 1.9 1.7 2.8s-.6 1.9-1.7 2.8" />
+            <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M18.4 6.8c1.9 1.5 2.9 3.2 2.9 5.2s-1 3.7-2.9 5.2" />
+          </svg>
+          <svg class="icon-off" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+            <path fill="currentColor" d="M3.5 9.2h4.2L13 5v14l-5.3-4.2H3.5z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" d="M16.2 9.4l4.4 5.2M20.6 9.4l-4.4 5.2" />
           </svg>
         </button>
+
         <button type="button" class="paint icon-btn" id="focus-button" aria-pressed="false" aria-label="只看窗外" title="只看窗外（F）">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4.8h4.2M15.8 4.8H20V9M20 15v4.2h-4.2M8.2 19.2H4V15" />
-            <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M8.6 14.4l2.2-3 2 2.2 1.6-2 1.8 2.8" />
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+            <path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4.8h4.2M15.8 4.8H20V9M20 15v4.2h-4.2M8.2 19.2H4V15" />
+            <path fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" d="M8.6 14.4l2.2-3 2 2.2 1.6-2 1.8 2.8" />
           </svg>
         </button>
       </div>
     </header>
 
     <p class="live sr" id="live" aria-live="polite"></p>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <main class="stage">
       <div class="room" id="room" data-lamp="off">
         <div class="frame">
-        <div class="window is-open" id="window">
-          <div class="pane" id="pane" data-phase="day" data-weather="clear">
-            <img class="view is-shown" id="view-a" alt="" src="./views/day.jpg?v=__BUILD_ID__" fetchpriority="high" decoding="async" />
-            <img class="view" id="view-b" alt="" decoding="async" />
-            <div class="nightfall" aria-hidden="true"></div>
-            <div class="moon" id="moon" hidden aria-hidden="true"></div>
-            <div class="sun" id="sun" hidden></div>
-            <div class="stars" id="stars" aria-hidden="true"></div>
-            <div class="fog" aria-hidden="true"></div>
-            <div class="rain" id="rain" aria-hidden="true"></div>
-            <div class="snow" id="snow" aria-hidden="true"></div>
-            <svg class="bolt" id="bolt" viewBox="0 0 80 260" aria-hidden="true">
-              <path d="M46 0 L20 96 L40 100 L14 186 L34 184 L6 260" fill="none" stroke="#fbfcff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" filter="url(#rough)" />
-            </svg>
-            <div class="flash" id="flash" aria-hidden="true"></div>
-            <div class="wash" aria-hidden="true"></div>
-            <div class="glass" aria-hidden="true"></div>
+          <div class="window is-open" id="window">
+            <div class="pane" id="pane" data-phase="day" data-weather="clear">
+              <img class="view is-shown" id="view-a" alt="" src="./views/day.jpg?v=__BUILD_ID__" fetchpriority="high" decoding="async" />
+              <img class="view" id="view-b" alt="" decoding="async" />
+              <div class="nightfall" aria-hidden="true"></div>
+              <div class="moon" id="moon" hidden aria-hidden="true"></div>
+              <div class="sun" id="sun" hidden></div>
+              <div class="stars" id="stars" aria-hidden="true"></div>
+              <div class="fog" aria-hidden="true"></div>
+              <div class="rain" id="rain" aria-hidden="true"></div>
+              <div class="snow" id="snow" aria-hidden="true"></div>
+              <svg class="bolt" id="bolt" viewBox="0 0 80 260" aria-hidden="true">
+                <path d="M46 0 L20 96 L40 100 L14 186 L34 184 L6 260" fill="none" stroke="#fbfcff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" filter="url(#rough)" />
+              </svg>
+              <div class="flash" id="flash" aria-hidden="true"></div>
+              <div class="wash" aria-hidden="true"></div>
+              <div class="glass" aria-hidden="true"></div>
+            </div>
+            <button type="button" class="curtain curtain-left" id="curtain-left" aria-label="合上窗帘"></button>
+            <button type="button" class="curtain curtain-right" id="curtain-right" aria-label="合上窗帘"></button>
           </div>
-          <button type="button" class="curtain curtain-left" id="curtain-left" aria-label="合上窗帘"></button>
-          <button type="button" class="curtain curtain-right" id="curtain-right" aria-label="合上窗帘"></button>
-        </div>
 
-        <figure class="plaque" id="plaque">
-          <strong class="plaque-title" id="plaque-title">《晴湖》</strong>
-          <span class="plaque-meta" id="plaque-meta">窗外即景</span>
-          <span class="plaque-extra" id="plaque-extra"></span>
-        </figure>
+          <button type="button" class="plaque" id="plaque" title="点击查看详细天气（W）">
+            <strong class="plaque-title" id="plaque-title">《晴湖》</strong>
+            <span class="plaque-meta" id="plaque-meta">窗外即景</span>
+            <span class="plaque-extra" id="plaque-extra"></span>
+          </button>
         </div>
 
         <div class="sill">
           <div class="sill-row">
-            <div class="lamp" aria-hidden="true">
-              <div class="lamp-shade"></div>
-              <div class="lamp-stem"></div>
-            </div>
+            <button type="button" class="lamp" id="lamp" aria-label="开关台灯" title="台灯开关（L）">
+              <svg class="lamp-svg" viewBox="0 0 76 124" width="62" height="106" aria-hidden="true">
+                <defs>
+                  <linearGradient id="lamp-shade-off" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#f3ead9" />
+                    <stop offset="35%" stop-color="#fffdf8" />
+                    <stop offset="72%" stop-color="#f6ecda" />
+                    <stop offset="100%" stop-color="#e3d3b6" />
+                  </linearGradient>
+                  <linearGradient id="lamp-shade-on" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fff7d6" />
+                    <stop offset="55%" stop-color="#ffe799" />
+                    <stop offset="100%" stop-color="#f5c962" />
+                  </linearGradient>
+                  <linearGradient id="lamp-brass" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#b4833e" />
+                    <stop offset="42%" stop-color="#f4d48c" />
+                    <stop offset="100%" stop-color="#a27230" />
+                  </linearGradient>
+                  <linearGradient id="lamp-ceramic" x1="0" y1="0" x2="1" y2="0.2">
+                    <stop offset="0%" stop-color="#a8d5cb" />
+                    <stop offset="38%" stop-color="#d7efe9" />
+                    <stop offset="78%" stop-color="#87beb3" />
+                    <stop offset="100%" stop-color="#699f95" />
+                  </linearGradient>
+                  <radialGradient id="lamp-cone" cx="50%" cy="0%" r="75%">
+                    <stop offset="0%" stop-color="#ffe89e" stop-opacity="0.72" />
+                    <stop offset="65%" stop-color="#ffd97a" stop-opacity="0.18" />
+                    <stop offset="100%" stop-color="#ffd97a" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+                <!-- Soft light cone when turned on -->
+                <polygon class="lamp-cone" points="14,50 62,50 75,116 1,116" fill="url(#lamp-cone)" />
+                <!-- Brass finial -->
+                <circle cx="38" cy="7.5" r="3" fill="url(#lamp-brass)" />
+                <rect x="36.2" y="10" width="3.6" height="4.5" rx="1" fill="url(#lamp-brass)" />
+                <!-- Pleated shade -->
+                <path class="lamp-shade-body" d="M21 14.5 C21 13.5 55 13.5 55 14.5 L64.5 49 C64.8 50.5 63.5 51.5 62 51.5 L14 51.5 C12.5 51.5 11.2 50.5 11.5 49 Z" fill="url(#lamp-shade-off)" stroke="#c7ae82" stroke-width="1.2" />
+                <path class="lamp-shade-lit" d="M21 14.5 C21 13.5 55 13.5 55 14.5 L64.5 49 C64.8 50.5 63.5 51.5 62 51.5 L14 51.5 C12.5 51.5 11.2 50.5 11.5 49 Z" fill="url(#lamp-shade-on)" />
+                <!-- Delicate shade pleats -->
+                <g stroke="#b89863" stroke-width="0.9" opacity="0.34">
+                  <line x1="27" y1="15" x2="22" y2="50.5" />
+                  <line x1="33" y1="15" x2="31" y2="50.5" />
+                  <line x1="38" y1="15" x2="38" y2="50.5" />
+                  <line x1="43" y1="15" x2="45" y2="50.5" />
+                  <line x1="49" y1="15" x2="54" y2="50.5" />
+                </g>
+                <!-- Gold trim bands -->
+                <line x1="20.5" y1="15.5" x2="55.5" y2="15.5" stroke="#d5a958" stroke-width="1.5" stroke-linecap="round" />
+                <line x1="12.5" y1="50.2" x2="63.5" y2="50.2" stroke="#d5a958" stroke-width="1.8" stroke-linecap="round" />
+                <!-- Pull chain -->
+                <line x1="48" y1="51.5" x2="48" y2="66" stroke="#c89b4b" stroke-width="1.1" stroke-dasharray="1.6 1.2" />
+                <circle cx="48" cy="67.5" r="2.2" fill="url(#lamp-brass)" />
+                <!-- Brass stem -->
+                <rect x="35.5" y="51.5" width="5" height="22" rx="1.5" fill="url(#lamp-brass)" />
+                <rect x="33" y="71" width="10" height="3.5" rx="1.75" fill="url(#lamp-brass)" />
+                <!-- Celadon ceramic gourd base -->
+                <path d="M33 74.5 C23 80 20 94 24 106 C26.5 112 49.5 112 52 106 C56 94 53 80 43 74.5 Z" fill="url(#lamp-ceramic)" stroke="#5b9187" stroke-width="1" />
+                <ellipse cx="31.5" cy="87" rx="3.2" ry="7.5" fill="#ffffff" opacity="0.34" transform="rotate(-10 31.5 87)" />
+                <!-- Brass foot -->
+                <rect x="21" y="109" width="34" height="6.5" rx="3.25" fill="url(#lamp-brass)" />
+                <ellipse cx="38" cy="117.5" rx="19" ry="2.6" fill="rgba(78, 52, 24, 0.22)" />
+              </svg>
+            </button>
+
             <div class="plant-wrap" id="plant-wrap">
               <div class="plant-stage">
                 <div class="plant" id="plant" data-look="grown">
@@ -176,7 +319,15 @@
               <div class="plant-card">
                 <div class="plant-meter" id="plant-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
                 <p class="plant-status" id="plant-status">还没浇过水</p>
-                <button type="button" class="paint water" id="water">浇水</button>
+                <button type="button" class="paint water" id="water">
+                  <svg class="btn-icon icon-drop" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                    <path fill="currentColor" d="M12 2.8C12 2.8 5.8 10 5.8 14.4a6.2 6.2 0 1 0 12.4 0C18.2 10 12 2.8 12 2.8Z" />
+                  </svg>
+                  <svg class="btn-icon icon-check" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                  <span id="water-label">浇水</span>
+                </button>
               </div>
             </div>
 
@@ -185,25 +336,32 @@
                 <label for="note">今天</label>
                 <span class="count" id="count">0/80</span>
               </div>
-              <textarea id="note" maxlength="80" rows="3" placeholder="写下今天想记住的一句"></textarea>
+              <textarea id="note" maxlength="80" rows="3" placeholder="写下今天想记住的一句…"></textarea>
               <div class="paper-row">
-                <button type="submit" class="paint primary" id="fly">飞出去</button>
+                <span class="paper-shortcut" aria-hidden="true"><kbd>⌘</kbd><kbd>↵</kbd> 飞出</span>
+                <button type="submit" class="paint primary" id="fly">
+                  <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M21 3L10 14M21 3l-6.5 18-3.8-7.2L3 10l18-7Z" />
+                  </svg>
+                  <span>飞出去</span>
+                </button>
               </div>
             </form>
 
             <div class="still-life" role="group" aria-label="窗台上的杯子与猫">
-              <div class="cup" id="cup" data-steam="off">
+              <button type="button" class="cat" id="cat" aria-label="摸一摸猫" title="摸一摸热茶上的小猫">
+                <img class="cat-view" alt="" src="./views/cat.png?v=__BUILD_ID__" decoding="async" />
+              </button>
+              <button type="button" class="cup" id="cup" data-steam="on" aria-label="捧起热茶" title="捧起热茶，暖一暖手">
                 <img class="cup-view" alt="" src="./views/cup.png?v=__BUILD_ID__" decoding="async" />
                 <img class="cup-steam" alt="" src="./views/cup.png?v=__BUILD_ID__" decoding="async" />
-              </div>
-              <button type="button" class="cat" id="cat" hidden aria-label="摸一摸猫">
-                <img class="cat-view" alt="" src="./views/cat.png?v=__BUILD_ID__" decoding="async" />
               </button>
             </div>
           </div>
+
           <div class="sill-actions">
             <button type="button" class="texty" id="curtain-toggle">合上窗帘</button>
-            <p class="sill-hint"><kbd>N</kbd> 写一句　<kbd>C</kbd> 换城市　<kbd>D</kbd> 抽屉　<kbd>W</kbd> 天气　<kbd>F</kbd> 只看窗外</p>
+            <p class="sill-hint"><kbd>N</kbd> 写一句　<kbd>C</kbd> 换城市　<kbd>L</kbd> 台灯　<kbd>D</kbd> 抽屉　<kbd>W</kbd> 天气　<kbd>F</kbd> 专注</p>
             <button type="button" class="texty" id="drawer-button" aria-expanded="false" aria-controls="drawer">抽屉</button>
           </div>
         </div>
@@ -227,10 +385,28 @@
       <div class="drawer-body">
         <section id="panel-notes" role="tabpanel" aria-labelledby="tab-notes">
           <div class="drawer-tools">
-            <input id="note-search" type="search" placeholder="在句子里找一找" autocomplete="off" aria-label="搜索句子" />
-            <button type="button" class="paint ghost small" id="export-notes">导出</button>
+            <div class="search-field">
+              <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8" />
+                <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16.2 16.2L20.5 20.5" />
+              </svg>
+              <input id="note-search" type="search" placeholder="搜索句子、城市或天气…" autocomplete="off" aria-label="搜索句子" />
+              <button type="button" class="search-clear" id="note-search-clear" hidden aria-label="清空搜索">×</button>
+            </div>
+            <button type="button" class="paint ghost small" id="export-notes">
+              <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M4 19h16" />
+              </svg>
+              <span>导出</span>
+            </button>
           </div>
-          <p class="drawer-stat" id="drawer-stat"></p>
+          <div class="drawer-subbar">
+            <p class="drawer-stat" id="drawer-stat"></p>
+            <div class="filter-pills" role="group" aria-label="筛选句子">
+              <button type="button" class="filter-pill" id="filter-all" aria-pressed="true">全部</button>
+              <button type="button" class="filter-pill" id="filter-starred" aria-pressed="false">收藏</button>
+            </div>
+          </div>
           <p class="empty" id="drawer-empty">抽屉还是空的。写一句，让它飞出去。</p>
           <ol class="slips" id="drawer-list"></ol>
         </section>
@@ -253,9 +429,21 @@
     </aside>
 
     <dialog id="city-dialog" aria-labelledby="city-title">
-      <h2 id="city-title">换一个城市</h2>
+      <div class="dialog-head">
+        <h2 id="city-title">换一个城市</h2>
+        <button type="button" class="drawer-close" id="city-x" aria-label="关闭窗口">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
       <p class="fine" id="city-message"></p>
-      <input id="city-input" type="search" placeholder="输入城市名" autocomplete="off" enterkeyhint="search" aria-label="搜索城市" />
+      <div class="search-field search-field-lg">
+        <svg class="search-icon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M16.2 16.2L20.5 20.5" />
+        </svg>
+        <input id="city-input" type="search" placeholder="输入城市名，如 京都、大理、伦敦…" autocomplete="off" enterkeyhint="search" aria-label="搜索城市" />
+        <button type="button" class="search-clear" id="city-input-clear" hidden aria-label="清空输入">×</button>
+      </div>
       <div class="city-results" id="city-results"></div>
       <div class="city-block" id="city-recent-block" hidden>
         <p class="city-label">最近看过</p>
@@ -266,7 +454,13 @@
         <div class="chips" id="city-quick"></div>
       </div>
       <div class="dialog-actions">
-        <button type="button" class="paint primary" id="locate">使用这里的位置</button>
+        <button type="button" class="paint primary" id="locate">
+          <svg class="btn-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+            <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+          </svg>
+          <span>使用这里的位置</span>
+        </button>
         <button type="button" class="paint ghost" id="city-close">关闭</button>
       </div>
     </dialog>

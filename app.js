@@ -449,6 +449,10 @@ function defaultState() {
     recent: [],
     curtain: "open",
     sound: false,
+    volume: 65,
+    lamp: "auto",
+    showCat: true,
+    draft: "",
     plant: { lastWatered: null, streak: 0 },
     notes: [],
   };
@@ -462,6 +466,8 @@ function loadState() {
     const base = defaultState();
     const notes = Array.isArray(parsed.notes) ? parsed.notes.filter((note) => note && typeof note.text === "string").slice(0, NOTE_LIMIT) : [];
     const recent = Array.isArray(parsed.recent) ? parsed.recent.filter((city) => city && typeof city.name === "string" && Number.isFinite(Number(city.latitude))).slice(0, 6) : [];
+    const volume = Number.isFinite(Number(parsed.volume)) ? Math.min(100, Math.max(0, Number(parsed.volume))) : 65;
+    const lamp = parsed.lamp === "on" || parsed.lamp === "off" ? parsed.lamp : "auto";
     return {
       ...base,
       ...parsed,
@@ -470,6 +476,10 @@ function loadState() {
       recent,
       curtain: parsed.curtain === "closed" ? "closed" : "open",
       sound: Boolean(parsed.sound),
+      volume,
+      lamp,
+      showCat: parsed.showCat !== false,
+      draft: typeof parsed.draft === "string" ? parsed.draft.slice(0, 80) : "",
       notes,
     };
   } catch {
@@ -507,6 +517,8 @@ function init() {
     precip: null,
     sunrise: null,
     sunset: null,
+    sunriseIso: null,
+    sunsetIso: null,
     currentTime: null,
     hourly: [],
     daily: [],
@@ -516,20 +528,30 @@ function init() {
     kind: "clear",
     phase: "day",
   };
+  const override = {
+    phase: "auto",
+    code: "auto",
+    cat: false,
+  };
   const audio = { ctx: null, master: null, beds: {}, birdTimer: 0 };
   const noise = {};
   let searchToken = 0;
   let searchTimer = 0;
   let weatherToken = 0;
   let flashTimer = 0;
+  let toastTimer = 0;
+  let cupWarmUntil = 0;
+  let cupTimer = 0;
   let shownPainting = "day";
   let viewIndex = 0;
   let drawerTab = "notes";
+  let noteFilter = "all";
   let lastOpener = null;
   let plantKey = "";
   let lastKind = "";
 
   const $ = (selector) => document.querySelector(selector);
+  const themeMeta = $('meta[name="theme-color"]');
   const room = $("#room");
   const pane = $("#pane");
   const windowEl = $("#window");
@@ -542,13 +564,23 @@ function init() {
   const bolt = $("#bolt");
   const views = [$("#view-a"), $("#view-b")];
   const notice = $("#notice");
+  const plaque = $("#plaque");
   const plaqueTitle = $("#plaque-title");
   const plaqueMeta = $("#plaque-meta");
   const plaqueExtra = $("#plaque-extra");
   const cityButton = $("#city-button");
+  const cityBtnText = $("#city-btn-text");
+  const sceneButton = $("#scene-button");
+  const scenePopover = $("#scene-popover");
+  const sceneReset = $("#scene-reset");
+  const phasePicker = $("#phase-picker");
+  const weatherPicker = $("#weather-picker");
+  const volumeSlider = $("#volume-slider");
+  const catToggle = $("#cat-toggle");
   const soundButton = $("#sound");
   const focusButton = $("#focus-button");
   const focusExit = $("#focus-exit");
+  const lampButton = $("#lamp");
   const form = $("#note-form");
   const note = $("#note");
   const count = $("#count");
@@ -560,6 +592,7 @@ function init() {
   const meterFlower = meter.querySelector("b");
   const plantStatus = $("#plant-status");
   const waterButton = $("#water");
+  const waterLabel = $("#water-label");
   const cup = $("#cup");
   const cat = $("#cat");
   const curtainButtons = [$("#curtain-left"), $("#curtain-right")];
@@ -573,6 +606,9 @@ function init() {
   const panelNotes = $("#panel-notes");
   const panelWeather = $("#panel-weather");
   const noteSearch = $("#note-search");
+  const noteSearchClear = $("#note-search-clear");
+  const filterAll = $("#filter-all");
+  const filterStarred = $("#filter-starred");
   const exportButton = $("#export-notes");
   const drawerStat = $("#drawer-stat");
   const drawerList = $("#drawer-list");
@@ -586,6 +622,7 @@ function init() {
   const scrim = $("#scrim");
   const dialog = $("#city-dialog");
   const cityInput = $("#city-input");
+  const cityInputClear = $("#city-input-clear");
   const cityResults = $("#city-results");
   const cityMessage = $("#city-message");
   const cityQuick = $("#city-quick");
@@ -593,16 +630,20 @@ function init() {
   const cityRecentBlock = $("#city-recent-block");
   const locateButton = $("#locate");
   const cityClose = $("#city-close");
+  const cityX = $("#city-x");
   const live = $("#live");
+  const toast = $("#toast");
   const previewFlag = $("#preview-flag");
 
   makeStars();
   drawer.inert = true;
-  previewFlag.hidden = !preview.active;
+  if (state.draft) note.value = state.draft;
+  volumeSlider.value = String(state.volume);
   applyCache();
   setCurtain(state.curtain !== "closed", false);
   updateSoundButton();
   updateCount();
+  syncSceneControls();
   renderScene();
   renderNotes();
   renderCityLists();
@@ -622,11 +663,57 @@ function init() {
   soundButton.addEventListener("click", toggleSound);
   focusButton.addEventListener("click", () => setFocus(!document.body.classList.contains("is-focus")));
   focusExit.addEventListener("click", () => setFocus(false));
+  plaque.addEventListener("click", () => setDrawer(true, "weather"));
+  lampButton.addEventListener("click", toggleLamp);
+  cup.addEventListener("click", warmCup);
+
+  sceneButton.addEventListener("click", () => setScenePopover(scenePopover.hidden));
+  sceneReset.addEventListener("click", resetOverrides);
+  previewFlag.addEventListener("click", resetOverrides);
+  phasePicker.addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-phase]");
+    if (!btn) return;
+    override.phase = btn.dataset.phase;
+    syncSceneControls();
+    renderScene();
+  });
+  weatherPicker.addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-code]");
+    if (!btn) return;
+    override.code = btn.dataset.code;
+    syncSceneControls();
+    renderScene();
+  });
+  catToggle.addEventListener("click", () => {
+    state.showCat = !state.showCat;
+    save();
+    syncSceneControls();
+    renderScene();
+    say(state.showCat ? "小猫跳到热茶上方啦" : "小猫回房间打盹了");
+  });
+  volumeSlider.addEventListener("input", () => {
+    state.volume = Number(volumeSlider.value);
+    save();
+    if (!state.sound && state.volume > 0) {
+      state.sound = true;
+      updateSoundButton();
+    }
+    syncAmbient(true);
+  });
+  document.addEventListener("click", (event) => {
+    if (scenePopover.hidden) return;
+    if (scenePopover.contains(event.target) || sceneButton.contains(event.target)) return;
+    setScenePopover(false);
+  });
 
   curtainButtons.forEach((button) => button.addEventListener("click", () => setCurtain(state.curtain === "closed")));
   curtainToggle.addEventListener("click", () => setCurtain(state.curtain === "closed"));
 
-  note.addEventListener("input", updateCount);
+  note.addEventListener("input", () => {
+    state.draft = note.value.slice(0, 80);
+    save();
+    updateCount();
+  });
   note.addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
@@ -640,7 +727,7 @@ function init() {
       form.classList.remove("shake");
       void form.offsetWidth;
       form.classList.add("shake");
-      say("先写一句");
+      say("先写一句再飞出去");
       return;
     }
     const today = realParts();
@@ -651,13 +738,15 @@ function init() {
       weather: weatherLabel(scene.kind),
       temp: scene.temp,
       city: state.city.name,
+      starred: false,
     };
     state.notes = [item, ...state.notes].slice(0, NOTE_LIMIT);
+    state.draft = "";
     save();
     note.value = "";
     updateCount();
     renderNotes();
-    say("这句话飞出去了");
+    say("这句话折成纸飞机飞出去了");
     if (!reduceMotion()) fly(form, pane);
   });
 
@@ -681,6 +770,7 @@ function init() {
     cat.classList.add("purr");
     window.setTimeout(() => cat.classList.remove("purr"), 500);
     if (state.sound) purr();
+    say("小猫蹭了蹭热茶杯，呼噜呼噜的");
   });
 
   drawerButton.addEventListener("click", () => setDrawer(!drawer.classList.contains("open"), drawerTab));
@@ -707,7 +797,28 @@ function init() {
       first.focus();
     }
   });
-  noteSearch.addEventListener("input", renderNotes);
+  noteSearch.addEventListener("input", () => {
+    noteSearchClear.hidden = !noteSearch.value;
+    renderNotes();
+  });
+  noteSearchClear.addEventListener("click", () => {
+    noteSearch.value = "";
+    noteSearchClear.hidden = true;
+    renderNotes();
+    noteSearch.focus();
+  });
+  filterAll.addEventListener("click", () => {
+    noteFilter = "all";
+    filterAll.setAttribute("aria-pressed", "true");
+    filterStarred.setAttribute("aria-pressed", "false");
+    renderNotes();
+  });
+  filterStarred.addEventListener("click", () => {
+    noteFilter = "starred";
+    filterAll.setAttribute("aria-pressed", "false");
+    filterStarred.setAttribute("aria-pressed", "true");
+    renderNotes();
+  });
   exportButton.addEventListener("click", exportNotes);
   wxRetry.addEventListener("click", () => {
     say("正在重新看天气");
@@ -716,15 +827,24 @@ function init() {
 
   cityButton.addEventListener("click", openCity);
   cityClose.addEventListener("click", () => dialog.close());
+  cityX.addEventListener("click", () => dialog.close());
   cityInput.addEventListener("input", () => {
     window.clearTimeout(searchTimer);
     const query = cityInput.value.trim();
+    cityInputClear.hidden = !cityInput.value;
     if (!query) {
       cityResults.replaceChildren();
       cityMessage.textContent = "";
       return;
     }
     searchTimer = window.setTimeout(() => searchCities(query), 280);
+  });
+  cityInputClear.addEventListener("click", () => {
+    cityInput.value = "";
+    cityInputClear.hidden = true;
+    cityResults.replaceChildren();
+    cityMessage.textContent = "";
+    cityInput.focus();
   });
   cityInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
@@ -754,6 +874,11 @@ function init() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       if (dialog.open) return;
+      if (!scenePopover.hidden) {
+        setScenePopover(false);
+        sceneButton.focus();
+        return;
+      }
       if (drawer.classList.contains("open")) setDrawer(false);
       else if (document.body.classList.contains("is-focus")) setFocus(false);
       return;
@@ -780,6 +905,12 @@ function init() {
     } else if (key === "f") {
       event.preventDefault();
       setFocus(!document.body.classList.contains("is-focus"));
+    } else if (key === "l") {
+      event.preventDefault();
+      toggleLamp();
+    } else if (key === "v") {
+      event.preventDefault();
+      setScenePopover(scenePopover.hidden);
     }
   });
 
@@ -791,8 +922,64 @@ function init() {
     }
   }
 
-  function say(text) {
+  function say(text, quiet = false) {
     live.textContent = text;
+    if (quiet || !text) return;
+    window.clearTimeout(toastTimer);
+    toast.textContent = text;
+    toast.hidden = false;
+    requestAnimationFrame(() => toast.classList.add("is-visible"));
+    toastTimer = window.setTimeout(() => {
+      toast.classList.remove("is-visible");
+      toastTimer = window.setTimeout(() => {
+        toast.hidden = true;
+      }, 240);
+    }, 2400);
+  }
+
+  function setScenePopover(open) {
+    scenePopover.hidden = !open;
+    sceneButton.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function hasInteractiveOverride() {
+    return override.phase !== "auto" || override.code !== "auto";
+  }
+
+  function syncSceneControls() {
+    phasePicker.querySelectorAll("button[data-phase]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", btn.dataset.phase === override.phase ? "true" : "false");
+    });
+    weatherPicker.querySelectorAll("button[data-code]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", btn.dataset.code === override.code ? "true" : "false");
+    });
+    catToggle.setAttribute("aria-pressed", state.showCat ? "true" : "false");
+    catToggle.textContent = state.showCat ? "小猫在热茶上" : "唤来小猫";
+    previewFlag.hidden = !(preview.active || hasInteractiveOverride());
+  }
+
+  function resetOverrides() {
+    override.phase = "auto";
+    override.code = "auto";
+    syncSceneControls();
+    renderScene();
+    say("已恢复此刻实时窗景");
+  }
+
+  function toggleLamp() {
+    const isCurrentlyOn = room.dataset.lamp === "on";
+    state.lamp = isCurrentlyOn ? "off" : "on";
+    save();
+    renderScene();
+    say(state.lamp === "on" ? "台灯亮起来了" : "台灯关掉了");
+  }
+
+  function warmCup() {
+    cupWarmUntil = Date.now() + 18000;
+    cup.dataset.steam = "on";
+    window.clearTimeout(cupTimer);
+    cupTimer = window.setTimeout(() => renderScene(), 18200);
+    say("捧起热茶，暖一暖手");
   }
 
   function setText(el, text) {
@@ -825,6 +1012,7 @@ function init() {
   }
 
   function effectiveCode() {
+    if (override.code !== "auto") return Number(override.code);
     if (preview.code !== null && !Number.isNaN(preview.code)) return preview.code;
     return scene.code == null ? 1 : scene.code;
   }
@@ -837,20 +1025,36 @@ function init() {
     const parts = viewParts();
     const code = effectiveCode();
     const kind = weatherKind(code);
-    const phase = parts.previewTime || scene.sunrise == null
+    let phase = parts.previewTime || scene.sunrise == null
       ? phaseFromClock(parts.hour, parts.minute)
       : phaseFromSun(parts.minutes, scene.sunrise, scene.sunset);
+    if (override.phase !== "auto") phase = override.phase;
     scene.kind = kind;
     scene.phase = phase;
+    if (document.body.dataset.phase !== phase) {
+      document.body.dataset.phase = phase;
+      if (themeMeta) {
+        const themeColors = { dawn: "#faf1ea", day: "#f7f4ec", dusk: "#faf0e1", night: "#edf3fa" };
+        themeMeta.content = themeColors[phase] || "#f7f4ec";
+      }
+    }
     if (pane.dataset.phase !== phase) pane.dataset.phase = phase;
     if (pane.dataset.weather !== kind) pane.dataset.weather = kind;
     showPainting(paintingName(phase, kind));
-    room.dataset.lamp = phase === "night" ? "on" : phase === "dusk" ? "dim" : "off";
+    const autoLamp = phase === "night" ? "on" : phase === "dusk" ? "dim" : "off";
+    room.dataset.lamp = state.lamp === "auto" ? autoLamp : state.lamp;
 
     const arc = parts.previewTime || scene.sunrise == null
       ? sunArc(parts.minutes, 6 * 60, 18 * 60)
       : sunArc(parts.minutes, scene.sunrise, scene.sunset);
-    const hideSun = !arc || kind === "rain" || kind === "thunder" || kind === "fog" || kind === "snow" || kind === "overcast";
+    const hideSun =
+      override.phase === "night" ||
+      !arc ||
+      kind === "rain" ||
+      kind === "thunder" ||
+      kind === "fog" ||
+      kind === "snow" ||
+      kind === "overcast";
     sun.hidden = hideSun;
     if (!hideSun) {
       sun.style.left = `${arc.left.toFixed(1)}%`;
@@ -869,8 +1073,8 @@ function init() {
       lastKind = kind;
       scheduleFlash(true);
     }
-    cup.dataset.steam = parts.hour >= 6 && parts.hour < 11 ? "on" : "off";
-    cat.hidden = !(preview.cat || catVisits(parts.key, phase));
+    cup.dataset.steam = "on";
+    cat.hidden = !(state.showCat || preview.cat);
     setText(notice, `今日留意：${dailyNotice(parts.key)}`);
     renderPlaque(parts, kind);
     renderCityButton();
@@ -925,14 +1129,14 @@ function init() {
     const label = cityLabel(state.city);
     cityButton.setAttribute("aria-label", `更换城市，当前${label}`);
     if (scene.temp == null && scene.failed) {
-      setText(cityButton, `${label} · 天气未更新`);
+      setText(cityBtnText, `${label} · 未更新`);
       return;
     }
     if (scene.temp == null) {
-      setText(cityButton, `${label} · 正在看天气`);
+      setText(cityBtnText, `${label} · 读取中`);
       return;
     }
-    setText(cityButton, `${label} ${Math.round(scene.temp)}°`);
+    setText(cityBtnText, `${label} ${Math.round(scene.temp)}°`);
   }
 
   function renderPlant(today) {
@@ -954,7 +1158,7 @@ function init() {
     meterLeaves.forEach((dot, index) => dot.classList.toggle("on", index < view.leaves));
     meterFlower.classList.toggle("on", view.flower);
     waterButton.disabled = view.wateredToday;
-    setText(waterButton, view.wateredToday ? "今天浇过了" : "浇水");
+    setText(waterLabel, view.wateredToday ? "今日已浇" : "浇水");
     setText(plantStatus, plantCaption(view));
   }
 
@@ -970,22 +1174,34 @@ function init() {
   function renderNotes() {
     const today = realParts().key;
     const stats = noteStats(state.notes, today);
+    const starredCount = state.notes.filter((item) => item.starred).length;
     setText(
       drawerStat,
-      state.notes.length ? `已写 ${stats.total} 句 · 记录 ${stats.days} 天${stats.streak > 1 ? ` · 连续 ${stats.streak} 天` : ""}` : "",
+      state.notes.length
+        ? `已写 ${stats.total} 句 · 记录 ${stats.days} 天${stats.streak > 1 ? ` · 连续 ${stats.streak} 天` : ""}`
+        : "",
     );
+    setText(filterStarred, starredCount ? `收藏 ${starredCount}` : "收藏");
     const query = noteSearch.value.trim().toLowerCase();
-    const list = query
-      ? state.notes.filter((item) => `${item.text} ${item.city || ""} ${item.weather || ""} ${item.date || ""}`.toLowerCase().includes(query))
-      : state.notes;
+    let list = state.notes;
+    if (noteFilter === "starred") list = list.filter((item) => item.starred);
+    if (query) {
+      list = list.filter((item) => `${item.text} ${item.city || ""} ${item.weather || ""} ${item.date || ""}`.toLowerCase().includes(query));
+    }
     drawerList.replaceChildren(...list.map((item) => slip(item, today)));
     drawerEmpty.hidden = list.length > 0;
-    setText(drawerEmpty, state.notes.length ? "没有找到相关的句子。" : "抽屉还是空的。写一句，让它飞出去。");
+    const emptyMsg = !state.notes.length
+      ? "抽屉还是空的。写一句，让它飞出去。"
+      : noteFilter === "starred" && !starredCount
+        ? "还没有收藏的句子。点一下星标即可收藏。"
+        : "没有找到相关的句子。";
+    setText(drawerEmpty, emptyMsg);
     setText(drawerButton, state.notes.length ? `抽屉 ${state.notes.length}` : "抽屉");
   }
 
   function slip(item, today) {
     const li = document.createElement("li");
+    if (item.starred) li.classList.add("is-starred");
     const text = document.createElement("p");
     text.className = "slip-text";
     text.textContent = item.text;
@@ -993,11 +1209,45 @@ function init() {
     meta.className = "slip-meta";
     const temp = item.temp == null || Number.isNaN(Number(item.temp)) ? "" : ` ${Math.round(Number(item.temp))}°`;
     meta.textContent = [formatNoteDate(item.date, today), item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join(" · ");
+
+    const actions = document.createElement("div");
+    actions.className = "slip-actions";
+
+    const star = document.createElement("button");
+    star.type = "button";
+    star.className = "slip-btn slip-star";
+    star.textContent = item.starred ? "★" : "☆";
+    star.setAttribute("aria-pressed", item.starred ? "true" : "false");
+    star.setAttribute("aria-label", item.starred ? "取消收藏" : "收藏这一句");
+    star.title = item.starred ? "取消收藏" : "收藏";
+    star.addEventListener("click", () => {
+      item.starred = !item.starred;
+      save();
+      renderNotes();
+      say(item.starred ? "已收藏这句话" : "已取消收藏");
+    });
+
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "slip-btn slip-copy";
+    copy.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>`;
+    copy.setAttribute("aria-label", "复制这一句");
+    copy.title = "复制";
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(item.text);
+        say("已复制到剪贴板");
+      } catch {
+        say("复制失败，请手动选中复制");
+      }
+    });
+
     const del = document.createElement("button");
     del.type = "button";
-    del.className = "slip-del";
+    del.className = "slip-btn slip-del";
     del.textContent = "×";
     del.setAttribute("aria-label", "删除这一句");
+    del.title = "删除";
     del.addEventListener("click", () => {
       if (del.dataset.armed === "true") {
         state.notes = state.notes.filter((note) => note.id !== item.id);
@@ -1016,7 +1266,9 @@ function init() {
         del.setAttribute("aria-label", "删除这一句");
       }, 2600);
     });
-    li.append(text, meta, del);
+
+    actions.append(star, copy, del);
+    li.append(text, meta, actions);
     return li;
   }
 
@@ -1084,7 +1336,10 @@ function init() {
   }
 
   function updateCount() {
-    setText(count, `${note.value.trim().length}/80`);
+    const len = note.value.trim().length;
+    setText(count, `${len}/80`);
+    count.classList.toggle("is-near", len >= 65 && len < 80);
+    count.classList.toggle("is-full", len >= 80);
   }
 
   function toggleSound() {
@@ -1209,8 +1464,10 @@ function init() {
     scene.windDir = num(current.wind_direction_10m);
     scene.pressure = num(current.surface_pressure);
     scene.precip = num(current.precipitation);
-    scene.sunrise = clockMinutes(daily.sunrise?.[0]);
-    scene.sunset = clockMinutes(daily.sunset?.[0]);
+    scene.sunriseIso = daily.sunrise?.[0] || null;
+    scene.sunsetIso = daily.sunset?.[0] || null;
+    scene.sunrise = clockMinutes(scene.sunriseIso);
+    scene.sunset = clockMinutes(scene.sunsetIso);
     scene.hourly = sliceHours(data.hourly, current.time);
     scene.daily = (daily.time || []).slice(0, DAYS_AHEAD).map((date, index) => ({
       date,
@@ -1252,8 +1509,8 @@ function init() {
         },
         daily: {
           time: scene.daily.map((day) => day.date),
-          sunrise: scene.daily.map(() => null),
-          sunset: scene.daily.map(() => null),
+          sunrise: scene.daily.map((_, i) => (i === 0 ? scene.sunriseIso : null)),
+          sunset: scene.daily.map((_, i) => (i === 0 ? scene.sunsetIso : null)),
           weather_code: scene.daily.map((day) => day.code),
           temperature_2m_max: scene.daily.map((day) => day.max),
           temperature_2m_min: scene.daily.map((day) => day.min),
@@ -1479,6 +1736,7 @@ function init() {
 
   function openCity() {
     cityInput.value = "";
+    cityInputClear.hidden = true;
     cityResults.replaceChildren();
     cityMessage.textContent = "";
     renderCityLists();
@@ -1697,7 +1955,8 @@ function init() {
     const ctx = ensureAudio();
     if (!ctx) return;
     const now = ctx.currentTime;
-    audio.master.gain.setTargetAtTime(1, now, 0.6);
+    const masterGain = Math.max(0, Math.min(1, state.volume / 100)) * 1.4;
+    audio.master.gain.setTargetAtTime(masterGain, now, 0.4);
     for (const name of Object.keys(BEDS)) {
       const level = bedLevel(name);
       let bed = audio.beds[name];
