@@ -1188,7 +1188,7 @@ function init() {
     for (let i = 0; i < 7; i += 1) {
       const drop = document.createElement("i");
       drop.className = "drip";
-      drop.style.left = `${(30 + Math.random() * 40).toFixed(1)}%`;
+      drop.style.left = `${(22 + Math.random() * 38).toFixed(1)}%`;
       drop.style.animationDelay = `${(i * 0.09 + Math.random() * 0.08).toFixed(2)}s`;
       plantWrap.append(drop);
       window.setTimeout(() => drop.remove(), 1600);

@@ -173,16 +173,20 @@
                   </div>
                 </div>
               </div>
-              <div class="plant-meter" id="plant-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
-              <p class="plant-status" id="plant-status">还没浇过水</p>
-              <button type="button" class="paint water" id="water">浇水</button>
+              <div class="plant-card">
+                <div class="plant-meter" id="plant-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
+                <p class="plant-status" id="plant-status">还没浇过水</p>
+                <button type="button" class="paint water" id="water">浇水</button>
+              </div>
             </div>
 
             <form class="paper" id="note-form" novalidate>
-              <label for="note">今天</label>
-              <textarea id="note" maxlength="80" rows="2" placeholder="写下今天想记住的一句"></textarea>
-              <div class="paper-row">
+              <div class="paper-head">
+                <label for="note">今天</label>
                 <span class="count" id="count">0/80</span>
+              </div>
+              <textarea id="note" maxlength="80" rows="3" placeholder="写下今天想记住的一句"></textarea>
+              <div class="paper-row">
                 <button type="submit" class="paint primary" id="fly">飞出去</button>
               </div>
             </form>
