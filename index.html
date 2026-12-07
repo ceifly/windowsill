@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#e6d7c3" />
+    <meta name="theme-color" content="#e7f3f6" />
     <meta name="description" content="窗台：跟着所在城市的天气与天色变化，写下今天，养一盆记得浇水的绿萝。" />
     <title>窗台</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -14,16 +14,6 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <svg class="paint-defs" width="0" height="0" aria-hidden="true">
-      <filter id="oil" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.04 0.12" numOctaves="2" seed="4" result="n" />
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-      <filter id="oil-soft" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.03 0.09" numOctaves="2" seed="11" result="n" />
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="B" />
-      </filter>
-    </svg>
     <header class="top">
       <div class="brand-row">
         <h1 class="brand">窗台</h1>
@@ -56,58 +46,40 @@
             <canvas class="moon" id="moon" width="160" height="160" hidden></canvas>
             <div class="stars" id="stars" aria-hidden="true"></div>
             <div class="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="strokes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <svg class="skyline" id="skyline" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-              <defs>
-                <pattern id="paint-near" width="22" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)">
-                  <rect width="22" height="12" fill="var(--bldg)" />
-                  <rect y="1" width="22" height="4" fill="rgba(255,248,236,0.2)" />
-                  <rect y="7" width="22" height="3" fill="rgba(20,12,8,0.16)" />
-                </pattern>
-                <pattern id="paint-far" width="26" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
-                  <rect width="26" height="14" fill="var(--bldg-far)" />
-                  <rect y="2" width="26" height="4" fill="rgba(255,248,236,0.22)" />
-                  <rect y="8" width="26" height="3" fill="rgba(20,12,8,0.12)" />
-                </pattern>
-                <pattern id="paint-hill" width="28" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
-                  <rect width="28" height="16" fill="var(--hill)" />
-                  <rect y="3" width="28" height="5" fill="rgba(255,248,236,0.18)" />
-                </pattern>
-              </defs>
-              <path class="hill" d="M0 248 C 140 210 260 250 420 220 C 600 186 760 246 1000 214 V 360 H 0 Z" />
+              <path class="hill" d="M0 252 C 180 214 340 246 520 208 C 700 236 860 196 1000 226 V 360 H 0 Z" />
               <g class="far">
-                <path d="M18 186 h70 v154 h-70 z" />
-                <path class="shade" d="M78 186 h12 l8 154 h-20 z" />
-                <path d="M108 150 h48 v190 h-48 z" />
-                <path class="shade" d="M148 150 h10 l8 190 h-18 z" />
-                <path d="M380 196 h92 v144 h-92 z" />
-                <path d="M730 172 h64 v168 h-64 z" />
-                <path class="shade" d="M786 172 h12 l6 168 h-18 z" />
+                <path d="M24 196 h46 v140 h-46 z" />
+                <path class="roof" d="M40 196 L47 156 L54 196 Z" />
+                <path d="M96 176 h36 v160 h-36 z" />
+                <path class="roof" d="M108 176 L114 142 L120 176 Z" />
+                <path d="M360 188 h70 v148 h-70 z" />
+                <path d="M720 180 h58 v156 h-58 z" />
+                <path class="roof" d="M740 180 L749 146 L758 180 Z" />
               </g>
               <g class="near">
-                <path d="M186 128 h36 v-22 h46 v-16 h28 v250 h-110 z" />
-                <path class="shade" d="M286 90 h14 l10 250 h-24 z" />
-                <path d="M308 146 h28 v-18 h36 v212 h-64 z" />
-                <path class="shade" d="M364 128 h12 l8 212 h-20 z" />
-                <path d="M508 78 h70 v262 h-70 z" />
-                <path class="shade" d="M570 78 h14 l8 262 h-22 z" />
-                <path d="M536 54 h10 v28 h-10 z" />
-                <path d="M528 46 h26 v12 h-26 z" />
-                <path d="M620 132 h40 v-20 h52 v-14 h42 v242 h-134 z" />
-                <path class="shade" d="M744 98 h16 l10 242 h-26 z" />
-                <path d="M852 118 h28 v-24 h48 v246 h-76 z" />
-                <path class="shade" d="M920 94 h14 l8 246 h-22 z" />
+                <path d="M188 128 h108 v212 h-108 z" />
+                <path class="roof" d="M188 128 h18 v-14 h18 v-14 h18 v-14 h18 v14 h18 v14 h18 v14 z" />
+                <path d="M312 156 h86 v184 h-86 z" />
+                <path class="roof" d="M306 156 L355 96 L404 156 Z" />
+                <path d="M516 110 h92 v230 h-92 z" />
+                <path class="roof" d="M548 110 L562 28 L576 110 Z" />
+                <path class="cross" d="M560 24 h4 v14 h7 v4 h-7 v7 h-4 v-7 h-7 v-4 h7 z" />
+                <path d="M628 158 h150 v182 h-150 z" />
+                <path d="M628 158 h12 v-16 h18 v16 h12 v-16 h18 v16 h12 v-16 h18 v16 h12 v-16 h18 v16 h18 v-16 z" />
+                <path class="roof" d="M622 142 h162 v16 h-162 z" />
+                <path d="M854 124 h96 v216 h-96 z" />
+                <path class="roof" d="M848 124 h108 l-18 -36 h-72 z" />
               </g>
               <g class="wins"></g>
               <g class="trees">
-                <ellipse class="tree" cx="150" cy="318" rx="18" ry="26" />
-                <ellipse class="tree" cx="164" cy="328" rx="22" ry="16" />
-                <ellipse class="tree" cx="470" cy="324" rx="16" ry="22" />
-                <ellipse class="tree" cx="486" cy="332" rx="20" ry="12" />
-                <ellipse class="tree" cx="804" cy="320" rx="20" ry="28" />
-                <ellipse class="tree" cx="822" cy="332" rx="24" ry="14" />
+                <circle class="tree" cx="156" cy="318" r="16" />
+                <circle class="tree" cx="174" cy="326" r="11" />
+                <circle class="tree" cx="468" cy="322" r="14" />
+                <circle class="tree" cx="808" cy="320" r="16" />
+                <circle class="tree" cx="826" cy="328" r="10" />
               </g>
-              <rect class="ground" x="0" y="336" width="1000" height="24" />
+              <rect class="ground" x="0" y="334" width="1000" height="26" />
             </svg>
             <div class="wash" aria-hidden="true"></div>
             <div class="fog" aria-hidden="true"></div>

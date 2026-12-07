@@ -43,25 +43,25 @@ const NOTICES = [
   "在窗上找一个倒影",
 ];
 
-const LEAF_COLORS = ["#3d6b4f", "#4e7d5c", "#2f5a40", "#5d8f68", "#3a684c", "#467556", "#2c553c"];
+const LEAF_COLORS = ["#1f6b45", "#2f8a58", "#17603c", "#3d9a62", "#145438", "#24784a", "#0f4e32"];
 
 const SKY = [
-  { t: 0, top: [14, 20, 36], bottom: [26, 34, 58] },
-  { t: 5, top: [28, 36, 78], bottom: [196, 112, 98] },
-  { t: 6.4, top: [244, 168, 132], bottom: [255, 214, 186] },
-  { t: 8.5, top: [120, 178, 224], bottom: [214, 236, 252] },
-  { t: 15.5, top: [102, 170, 220], bottom: [206, 230, 248] },
-  { t: 17.3, top: [244, 140, 96], bottom: [255, 196, 150] },
-  { t: 19, top: [58, 42, 86], bottom: [214, 120, 96] },
-  { t: 21, top: [16, 22, 42], bottom: [32, 42, 74] },
-  { t: 24, top: [14, 20, 36], bottom: [26, 34, 58] },
+  { t: 0, top: [18, 36, 78], bottom: [28, 48, 92] },
+  { t: 5, top: [46, 62, 120], bottom: [232, 168, 132] },
+  { t: 6.4, top: [255, 196, 150], bottom: [255, 228, 196] },
+  { t: 8.5, top: [58, 112, 186], bottom: [186, 216, 232] },
+  { t: 15.5, top: [46, 104, 178], bottom: [168, 206, 226] },
+  { t: 17.3, top: [232, 120, 96], bottom: [255, 196, 150] },
+  { t: 19, top: [72, 48, 110], bottom: [214, 132, 108] },
+  { t: 21, top: [16, 28, 64], bottom: [36, 52, 96] },
+  { t: 24, top: [18, 36, 78], bottom: [28, 48, 92] },
 ];
 
 const PHASE_TINT = {
-  dawn: { bldg: "#8a7380", far: "#b09aa0", ground: "#6d5c62", hill: "#a08a90", tree: "#4a3e48" },
-  day: { bldg: "#7f97a8", far: "#b5c6d2", ground: "#7d8f72", hill: "#a9bb9e", tree: "#3e6248" },
-  dusk: { bldg: "#5c4558", far: "#8a6e7c", ground: "#3d2e3a", hill: "#6d5464", tree: "#2a2428" },
-  night: { bldg: "#1a2032", far: "#2a3148", ground: "#10141f", hill: "#1a2233", tree: "#10140f" },
+  dawn: { bldg: "#e4c2b0", far: "#d7b7c4", ground: "#7d9a72", hill: "#c4d2a8", tree: "#3d6a48" },
+  day: { bldg: "#efe6d4", far: "#d5e2ee", ground: "#6f9a6e", hill: "#b7d0a4", tree: "#2f6a46" },
+  dusk: { bldg: "#e0b09a", far: "#c498b0", ground: "#5c6a58", hill: "#a89078", tree: "#3a4038" },
+  night: { bldg: "#24324e", far: "#1a2744", ground: "#152033", hill: "#1c3040", tree: "#143028" },
 };
 
 const PLANE_SVG = `<svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><path fill="#f7f1e4" stroke="#c3b29a" stroke-width="1.5" d="M6 32 L58 12 L36 54 L28 36 Z"/><path fill="#efe4d2" stroke="#c3b29a" stroke-width="1" d="M28 36 L58 12 L26 34 Z"/></svg>`;
