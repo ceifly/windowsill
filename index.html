@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e7d7c3'/%3E%3Crect x='6' y='5' width='20' height='16' fill='%238ec5e8' stroke='%238b5a34' stroke-width='2'/%3E%3Cpath d='M16 5v16M6 13h20' stroke='%238b5a34' stroke-width='2'/%3E%3Crect x='4' y='22' width='24' height='5' rx='1' fill='%23c49258'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./styles.css?v=6" />
+    <link rel="stylesheet" href="./styles.css?v=7" />
   </head>
   <body>
     <header class="top">
@@ -109,7 +109,8 @@
               <div class="lamp-stem"></div>
             </div>
             <div class="plant-wrap">
-              <div class="plant" id="plant">
+              <div class="plant" id="plant" data-look="young">
+                <img class="plant-view" alt="" src="./views/plant-grown.png" />
                 <svg class="plant-art" viewBox="0 0 160 180" aria-hidden="true">
                   <path class="vine" d="M82 168 C80 142 74 128 86 112 C98 96 70 88 78 70 C84 56 96 50 90 36" />
                   <g class="foliage">
@@ -151,12 +152,14 @@
             </form>
 
             <div class="cup" id="cup" data-steam="off">
+              <img class="cup-view" alt="" src="./views/cup.png" />
               <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
               <div class="cup-body"></div>
               <div class="cup-handle"></div>
             </div>
 
             <button type="button" class="cat" id="cat" hidden aria-label="摸一摸猫">
+              <img class="cat-view" alt="" src="./views/cat.png" />
               <svg viewBox="0 0 180 120" aria-hidden="true">
                 <ellipse cx="92" cy="108" rx="46" ry="7" fill="rgba(70,36,18,0.16)" />
                 <path d="M132 78c24 4 30 24 14 30" fill="none" stroke="#3d2c26" stroke-width="7" stroke-linecap="round" />
@@ -201,6 +204,6 @@
     </dialog>
 
     <noscript><p class="noscript">窗台需要在浏览器里运行脚本，才能看到天气和保存句子。</p></noscript>
-    <script type="module" src="./app.js?v=6"></script>
+    <script type="module" src="./app.js?v=7"></script>
   </body>
 </html>

@@ -724,6 +724,12 @@ function init() {
     plant.classList.toggle("flower", view.flower);
     plant.classList.toggle("droop", Boolean(view.droop && view.leaves));
     plant.classList.toggle("watered", view.wateredToday);
+    const look = view.droop && view.leaves ? "droop" : "grown";
+    plant.dataset.look = look;
+    const plantImg = plant.querySelector(".plant-view");
+    if (plantImg && !plantImg.getAttribute("src").endsWith(`plant-${look}.png`)) {
+      plantImg.src = `./views/plant-${look}.png`;
+    }
     waterButton.disabled = view.wateredToday;
     waterButton.textContent = view.wateredToday ? "今天浇过了" : "浇水";
     plantStatus.textContent = plantCaption(view);

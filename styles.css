@@ -1119,6 +1119,94 @@ body {
   border-bottom: 1px solid rgba(36, 48, 56, 0.28);
 }
 
+body {
+  background: #d7eaf0 url("./views/ui-bg.jpg") center / cover fixed;
+}
+
+.plant-art,
+.pot,
+.cup-body,
+.cup-handle,
+.steam,
+.cat svg,
+.lamp {
+  display: none !important;
+}
+
+.plant-view {
+  display: block;
+  width: 148px;
+  height: 148px;
+  object-fit: contain;
+  margin: 0 auto -8px;
+}
+
+.cup-view {
+  display: block;
+  width: 108px;
+  height: 108px;
+  object-fit: contain;
+}
+
+.cat {
+  width: 120px;
+  height: 120px;
+}
+
+.cat-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.city-btn,
+.icon-btn,
+.primary,
+.water,
+#locate,
+.texty,
+.ghost {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+  color: #16343c;
+  box-shadow: none;
+}
+
+.city-btn::before,
+.icon-btn::before,
+.primary::before,
+.water::before,
+#locate::before,
+.texty::before,
+.ghost::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -8px;
+  right: -8px;
+  bottom: -8px;
+  height: 16px;
+  background: url("./views/stroke.jpg") center / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.water:disabled::before,
+.primary:disabled::before {
+  opacity: 0.35;
+}
+
+.icon-btn::before {
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 8px;
+}
+
 .drawer,
 dialog {
   background: #f4f7f8;
