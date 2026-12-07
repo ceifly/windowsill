@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#e6d7c3" />
+    <meta name="description" content="窗台：跟着所在城市的天气与天色变化，写下今天，养一盆记得浇水的绿萝。" />
+    <title>窗台</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e7d7c3'/%3E%3Crect x='6' y='5' width='20' height='16' fill='%238ec5e8' stroke='%238b5a34' stroke-width='2'/%3E%3Cpath d='M16 5v16M6 13h20' stroke='%238b5a34' stroke-width='2'/%3E%3Crect x='4' y='22' width='24' height='5' rx='1' fill='%23c49258'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand-row">
+        <h1 class="brand">窗台</h1>
+        <p class="preview-flag" id="preview-flag" hidden>预览</p>
+      </div>
+      <p class="notice" id="notice">今日留意</p>
+      <div class="top-actions">
+        <button type="button" class="city-btn" id="city-button" aria-haspopup="dialog">上海</button>
+        <button type="button" class="icon-btn" id="sound" aria-pressed="false" aria-label="打开声音">
+          <svg class="icon-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path fill="currentColor" d="M3.5 9.2h4.2L13 5v14l-5.3-4.2H3.5z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M16 9.2c1.1.9 1.7 1.9 1.7 2.8s-.6 1.9-1.7 2.8" />
+            <path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M18.2 7c1.8 1.5 2.8 3.1 2.8 5s-1 3.5-2.8 5" />
+          </svg>
+          <svg class="icon-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path fill="currentColor" d="M3.5 9.2h4.2L13 5v14l-5.3-4.2H3.5z" />
+            <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M16.2 9.2l4.6 5.6M20.8 9.2l-4.6 5.6" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <p class="live sr" id="live" aria-live="polite"></p>
+
+    <main class="stage">
+      <div class="room" id="room" data-lamp="off">
+        <div class="window is-open" id="window">
+          <div class="pane" id="pane" data-phase="day" data-weather="clear">
+            <div class="sun" id="sun" hidden></div>
+            <canvas class="moon" id="moon" width="160" height="160" hidden></canvas>
+            <div class="stars" id="stars" aria-hidden="true"></div>
+            <div class="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
+            <svg class="skyline" id="skyline" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+              <path class="hill" d="M0 236 C 160 196 300 252 470 214 C 650 176 780 246 1000 206 V 360 H 0 Z" />
+              <g class="far">
+                <rect x="24" y="168" width="84" height="172" />
+                <rect x="118" y="138" width="58" height="202" />
+                <rect x="392" y="176" width="100" height="164" />
+                <rect x="748" y="158" width="74" height="182" />
+              </g>
+              <g class="near">
+                <rect x="188" y="96" width="112" height="244" />
+                <rect x="184" y="86" width="26" height="14" />
+                <rect x="312" y="132" width="82" height="208" />
+                <rect x="516" y="70" width="90" height="270" />
+                <rect x="548" y="46" width="8" height="28" />
+                <circle cx="563" cy="40" r="12" />
+                <rect x="624" y="116" width="136" height="224" />
+                <rect x="858" y="102" width="98" height="238" />
+              </g>
+              <g class="wins"></g>
+              <g class="trees">
+                <ellipse class="tree" cx="156" cy="322" rx="26" ry="30" />
+                <ellipse class="tree" cx="478" cy="328" rx="20" ry="24" />
+                <ellipse class="tree" cx="812" cy="324" rx="28" ry="32" />
+              </g>
+              <rect class="ground" x="0" y="338" width="1000" height="22" />
+            </svg>
+            <div class="wash" aria-hidden="true"></div>
+            <div class="fog" aria-hidden="true"></div>
+            <div class="rain" id="rain" aria-hidden="true"></div>
+            <div class="snow" id="snow" aria-hidden="true"></div>
+            <div class="flash" aria-hidden="true"></div>
+            <div class="reflection" aria-hidden="true"></div>
+            <p class="hud" id="hud"></p>
+          </div>
+          <button type="button" class="curtain curtain-left" id="curtain-left" aria-label="合上窗帘" aria-pressed="true"></button>
+          <button type="button" class="curtain curtain-right" id="curtain-right" aria-label="合上窗帘" aria-pressed="true"></button>
+        </div>
+
+        <div class="sill">
+          <div class="sill-row">
+            <div class="lamp" aria-hidden="true">
+              <div class="lamp-shade"></div>
+              <div class="lamp-stem"></div>
+            </div>
+            <div class="plant-wrap">
+              <div class="plant" id="plant">
+                <svg class="plant-art" viewBox="0 0 160 170" aria-hidden="true">
+                  <path class="stem" d="M80 152 C76 122 86 92 80 58" />
+                  <g class="foliage">
+                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(92 128) rotate(-64) scale(0.58)" />
+                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(66 118) rotate(62) scale(0.62)" />
+                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(98 104) rotate(-36) scale(0.66)" />
+                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(62 96) rotate(42) scale(0.64)" />
+                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(90 82) rotate(-24) scale(0.68)" />
+                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(64 72) rotate(30) scale(0.6)" />
+                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(80 58) rotate(-6) scale(0.64)" />
+                  </g>
+                  <g class="sprout">
+                    <path d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(68 92) rotate(50) scale(0.48)" fill="#4e7d5c" />
+                    <path d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(96 86) rotate(-42) scale(0.5)" fill="#3d6b4f" />
+                  </g>
+                  <circle class="bud" cx="80" cy="54" r="5.5" />
+                  <g class="blossom">
+                    <circle cx="80" cy="40" r="5" fill="#f7f4ee" />
+                    <circle cx="91" cy="48" r="5" fill="#f7f4ee" />
+                    <circle cx="87" cy="60" r="5" fill="#f4efe6" />
+                    <circle cx="73" cy="60" r="5" fill="#f4efe6" />
+                    <circle cx="69" cy="48" r="5" fill="#f7f4ee" />
+                    <circle cx="80" cy="50" r="3.4" fill="#e2b84a" />
+                  </g>
+                </svg>
+                <div class="pot"></div>
+              </div>
+              <p class="plant-status" id="plant-status">还没浇过水</p>
+              <button type="button" class="water" id="water">浇水</button>
+            </div>
+
+            <form class="paper" id="note-form" novalidate>
+              <label for="note">今天</label>
+              <textarea id="note" maxlength="80" rows="2" placeholder="写下今天想记住的一句"></textarea>
+              <div class="paper-row">
+                <span class="count" id="count">0/80</span>
+                <button type="submit" class="primary" id="fly">飞出去</button>
+              </div>
+            </form>
+
+            <div class="cup" id="cup" data-steam="off">
+              <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="cup-body"></div>
+              <div class="cup-handle"></div>
+            </div>
+
+            <button type="button" class="cat" id="cat" hidden aria-label="摸一摸猫">
+              <svg viewBox="0 0 140 100" aria-hidden="true">
+                <ellipse cx="78" cy="88" rx="36" ry="7" fill="rgba(60,32,18,0.15)" />
+                <path d="M112 66c18 6 22 18 8 24" fill="none" stroke="#3a2a22" stroke-width="4" stroke-linecap="round" />
+                <ellipse cx="80" cy="68" rx="34" ry="22" fill="#4a3428" />
+                <circle cx="52" cy="50" r="20" fill="#4a3428" />
+                <path d="M38 40 L42 18 L54 38" fill="#4a3428" />
+                <path d="M54 36 L64 16 L70 40" fill="#4a3428" />
+                <path d="M40 36 L43 24 L50 36" fill="#c48b78" />
+                <path d="M56 34 L63 22 L68 36" fill="#c48b78" />
+                <circle class="eye" cx="46" cy="50" r="2.3" fill="#f6edd8" />
+                <circle class="eye" cx="60" cy="49" r="2.3" fill="#f6edd8" />
+                <path d="M49 58 q5 4 10 0" fill="none" stroke="#f0d2c4" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <div class="sill-actions">
+            <button type="button" class="texty" id="curtain-toggle">合上窗帘</button>
+            <button type="button" class="texty" id="drawer-button" aria-expanded="false" aria-controls="drawer">抽屉</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title">
+      <h2 id="drawer-title" tabindex="-1">飞出去的句子</h2>
+      <p class="empty" id="drawer-empty">抽屉还是空的。写一句，让它飞出去。</p>
+      <ol class="slips" id="drawer-list"></ol>
+      <p class="fine">这些句子只留在这台浏览器里。天气数据来自 Open-Meteo。</p>
+    </aside>
+
+    <dialog id="city-dialog" aria-labelledby="city-title">
+      <h2 id="city-title">换一个城市</h2>
+      <p class="fine" id="city-message"></p>
+      <input id="city-input" type="search" placeholder="输入城市" autocomplete="off" enterkeyhint="search" />
+      <div class="city-results" id="city-results"></div>
+      <div class="dialog-actions">
+        <button type="button" id="locate">使用这里的位置</button>
+        <button type="button" class="ghost" id="city-close">关闭</button>
+      </div>
+    </dialog>
+
+    <noscript><p class="noscript">窗台需要在浏览器里运行脚本，才能看到天气和保存句子。</p></noscript>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
