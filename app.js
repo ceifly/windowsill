@@ -1,5 +1,11 @@
 const STORAGE_KEY = "windowsill-v1";
+const WEATHER_KEY = "windowsill-weather-v1";
 const NOTE_LIMIT = 60;
+const HOURS_AHEAD = 12;
+const DAYS_AHEAD = 5;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const MOON = { x: 833, y: 102, r: 17 };
+const GROW = [0.18, 0.225, 0.283, 0.356, 0.447, 0.562, 0.707, 1];
 
 const SHANGHAI = {
   name: "上海",
@@ -9,6 +15,19 @@ const SHANGHAI = {
   longitude: 121.45806,
   timezone: "Asia/Shanghai",
 };
+
+const QUICK_CITIES = [
+  { name: "上海", admin1: "上海市", country: "中国", latitude: 31.22222, longitude: 121.45806, timezone: "Asia/Shanghai" },
+  { name: "北京", admin1: "北京市", country: "中国", latitude: 39.9075, longitude: 116.39723, timezone: "Asia/Shanghai" },
+  { name: "广州", admin1: "广东省", country: "中国", latitude: 23.11667, longitude: 113.25, timezone: "Asia/Shanghai" },
+  { name: "深圳", admin1: "广东省", country: "中国", latitude: 22.54554, longitude: 114.0683, timezone: "Asia/Shanghai" },
+  { name: "成都", admin1: "四川省", country: "中国", latitude: 30.66667, longitude: 104.06667, timezone: "Asia/Shanghai" },
+  { name: "杭州", admin1: "浙江省", country: "中国", latitude: 30.29365, longitude: 120.16142, timezone: "Asia/Shanghai" },
+  { name: "西安", admin1: "陕西省", country: "中国", latitude: 34.25833, longitude: 108.92861, timezone: "Asia/Shanghai" },
+  { name: "哈尔滨", admin1: "黑龙江省", country: "中国", latitude: 45.75, longitude: 126.65, timezone: "Asia/Shanghai" },
+  { name: "三亚", admin1: "海南省", country: "中国", latitude: 18.24306, longitude: 109.505, timezone: "Asia/Shanghai" },
+  { name: "拉萨", admin1: "西藏自治区", country: "中国", latitude: 29.65, longitude: 91.1, timezone: "Asia/Shanghai" },
+];
 
 const NOTICES = [
   "找一种你没注意过的绿色",
@@ -43,7 +62,15 @@ const NOTICES = [
   "在窗上找一个倒影",
 ];
 
-const LEAF_COLORS = ["#1f6b45", "#2f8a58", "#17603c", "#3d9a62", "#145438", "#24784a", "#0f4e32"];
+const PAINTINGS = {
+  dawn: { clear: "破晓", partly: "晨云", overcast: "灰晨", fog: "晨雾", rain: "晨雨", snow: "晨雪", thunder: "晨雷" },
+  day: { clear: "晴湖", partly: "云影", overcast: "阴天", fog: "雾锁湖山", rain: "雨意", snow: "雪霁", thunder: "雷雨" },
+  dusk: { clear: "落日", partly: "晚云", overcast: "暮霭", fog: "暮雾", rain: "暮雨", snow: "暮雪", thunder: "暮雷" },
+  night: { clear: "月夜", partly: "星云", overcast: "夜云", fog: "夜雾", rain: "夜雨", snow: "夜雪", thunder: "夜雷" },
+};
+
+const WIND_DIRS = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
+const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 
 const SKY = [
   { t: 0, top: [18, 36, 78], bottom: [28, 48, 92] },
@@ -56,13 +83,6 @@ const SKY = [
   { t: 21, top: [16, 28, 64], bottom: [36, 52, 96] },
   { t: 24, top: [18, 36, 78], bottom: [28, 48, 92] },
 ];
-
-const PHASE_TINT = {
-  dawn: { bldg: "#e4c2b0", far: "#d7b7c4", ground: "#7d9a72", hill: "#c4d2a8", tree: "#3d6a48" },
-  day: { bldg: "#efe6d4", far: "#d5e2ee", ground: "#6f9a6e", hill: "#b7d0a4", tree: "#2f6a46" },
-  dusk: { bldg: "#e0b09a", far: "#c498b0", ground: "#5c6a58", hill: "#a89078", tree: "#3a4038" },
-  night: { bldg: "#24324e", far: "#1a2744", ground: "#152033", hill: "#1c3040", tree: "#143028" },
-};
 
 const PLANE_SVG = `<svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><path fill="#f7f1e4" stroke="#c3b29a" stroke-width="1.5" d="M6 32 L58 12 L36 54 L28 36 Z"/><path fill="#efe4d2" stroke="#c3b29a" stroke-width="1" d="M28 36 L58 12 L26 34 Z"/></svg>`;
 
@@ -103,6 +123,10 @@ export function weatherLabel(kind) {
       thunder: "雷雨",
     }[kind] || "天气"
   );
+}
+
+export function paintingTitle(phase, kind) {
+  return (PAINTINGS[phase] || PAINTINGS.day)[kind] || "窗外";
 }
 
 export function phaseFromClock(hour, minute) {
@@ -194,10 +218,13 @@ export function skyHour(parts, phase, sunrise, sunset) {
 
 export function sunArc(now, rise, set) {
   if (rise == null || set == null || set <= rise || now < rise || now > set) return null;
-  const p = (now - rise) / (set - rise);
+  const progress = (now - rise) / (set - rise);
+  const height = Math.sin(progress * Math.PI);
   return {
-    left: 10 + p * 80,
-    top: 78 - Math.sin(p * Math.PI) * 60,
+    left: 12 + progress * 76,
+    top: 15 - height * 4.5,
+    height,
+    progress,
   };
 }
 
@@ -324,32 +351,79 @@ export function cityLabel(city) {
   return `${name} · ${admin}`;
 }
 
-function rgb(channels) {
-  return `rgb(${channels[0]}, ${channels[1]}, ${channels[2]})`;
+export function windDirection(deg) {
+  if (deg == null || Number.isNaN(Number(deg))) return "";
+  return WIND_DIRS[Math.round((((Number(deg) % 360) + 360) % 360) / 45) % 8];
 }
 
-function drawMoon(canvas, phase) {
-  const context = canvas.getContext("2d");
-  const size = canvas.width;
-  const center = size / 2;
-  const radius = size * 0.42;
-  context.clearRect(0, 0, size, size);
-  context.save();
-  context.beginPath();
-  context.arc(center, center, radius, 0, Math.PI * 2);
-  context.fillStyle = "#f4e6bc";
-  context.fill();
-  context.clip();
-  context.fillStyle = "rgba(186, 154, 96, 0.28)";
-  context.beginPath();
-  context.arc(center - radius * 0.22, center - radius * 0.12, radius * 0.16, 0, Math.PI * 2);
-  context.arc(center + radius * 0.18, center + radius * 0.2, radius * 0.1, 0, Math.PI * 2);
-  context.fill();
-  context.fillStyle = "rgba(58, 48, 36, 0.55)";
-  context.beginPath();
-  context.arc(center + moonShadowShift(phase, radius), center, radius, 0, Math.PI * 2);
-  context.fill();
-  context.restore();
+export function windLevel(kmh) {
+  if (kmh == null || Number.isNaN(Number(kmh))) return null;
+  const limits = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
+  let level = 0;
+  while (level < limits.length && Number(kmh) >= limits[level]) level += 1;
+  return level;
+}
+
+export function shiftDate(dateKey, delta) {
+  if (!dateKey || !String(dateKey).includes("-")) return "";
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + delta)).toISOString().slice(0, 10);
+}
+
+export function weekdayLabel(dateKey, todayKey) {
+  if (!dateKey) return "";
+  if (dateKey === todayKey) return "今天";
+  if (dateKey === shiftDate(todayKey, 1)) return "明天";
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+}
+
+export function hourLabel(iso, index) {
+  if (index === 0) return "现在";
+  const match = /T(\d{2}):/.exec(iso || "");
+  return match ? `${Number(match[1])} 时` : "";
+}
+
+export function noteStats(notes, todayKey) {
+  const days = new Set(notes.map((note) => note.date).filter(Boolean));
+  let cursor = todayKey;
+  if (!days.has(cursor)) {
+    const yesterday = shiftDate(todayKey, -1);
+    if (!days.has(yesterday)) return { total: notes.length, days: days.size, streak: 0 };
+    cursor = yesterday;
+  }
+  let streak = 0;
+  while (days.has(cursor)) {
+    streak += 1;
+    cursor = shiftDate(cursor, -1);
+  }
+  return { total: notes.length, days: days.size, streak };
+}
+
+function num(value) {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isNaN(n) ? null : n;
+}
+
+export function sliceHours(hourly, currentTime, count = HOURS_AHEAD) {
+  if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return [];
+  const times = hourly.time;
+  const temps = hourly.temperature_2m || [];
+  const codes = hourly.weather_code || [];
+  const pops = hourly.precipitation_probability || [];
+  let start = typeof currentTime === "string" ? times.findIndex((time) => time >= currentTime) : 0;
+  if (typeof currentTime === "string") {
+    const exact = times.findIndex((time) => time.slice(0, 13) === currentTime.slice(0, 13));
+    if (exact >= 0) start = exact;
+  }
+  if (start < 0) start = 0;
+  return times.slice(start, start + count).map((time, index) => ({
+    time,
+    temp: num(temps[start + index]),
+    code: num(codes[start + index]) ?? 0,
+    pop: num(pops[start + index]),
+  }));
 }
 
 function asset(path) {
@@ -369,39 +443,10 @@ export function paintingName(phase, kind) {
   return "day";
 }
 
-function buildWindows(svg) {
-  const group = svg.querySelector(".wins");
-  if (!group || group.childElementCount) return;
-  const ns = "http://www.w3.org/2000/svg";
-  const buildings = [
-    [[84, 112], 176, 300, 28, 12, 16],
-    [[226, 258], 164, 300, 30, 12, 16],
-    [[374, 404], 150, 300, 32, 12, 18],
-    [[500, 548, 596], 196, 292, 28, 14, 14],
-    [[696, 726], 162, 300, 30, 12, 16],
-    [[838, 874], 176, 300, 28, 12, 16],
-  ];
-  for (const [cols, y0, y1, gap, w, h] of buildings) {
-    let row = 0;
-    for (let y = y0; y < y1; y += gap, row += 1) {
-      cols.forEach((x, column) => {
-        const rect = document.createElementNS(ns, "rect");
-        const off = (row + column) % 4 === 0 || (row % 5 === 1 && column === 0);
-        rect.setAttribute("class", off ? "win off" : "win");
-        rect.setAttribute("x", String(x));
-        rect.setAttribute("y", String(y));
-        rect.setAttribute("width", String(w));
-        rect.setAttribute("height", String(h));
-        rect.setAttribute("rx", "1");
-        group.appendChild(rect);
-      });
-    }
-  }
-}
-
 function defaultState() {
   return {
     city: { ...SHANGHAI },
+    recent: [],
     curtain: "open",
     sound: false,
     plant: { lastWatered: null, streak: 0 },
@@ -416,11 +461,13 @@ function loadState() {
     const parsed = JSON.parse(raw);
     const base = defaultState();
     const notes = Array.isArray(parsed.notes) ? parsed.notes.filter((note) => note && typeof note.text === "string").slice(0, NOTE_LIMIT) : [];
+    const recent = Array.isArray(parsed.recent) ? parsed.recent.filter((city) => city && typeof city.name === "string" && Number.isFinite(Number(city.latitude))).slice(0, 6) : [];
     return {
       ...base,
       ...parsed,
       city: { ...base.city, ...(parsed.city || {}) },
       plant: { ...base.plant, ...(parsed.plant || {}) },
+      recent,
       curtain: parsed.curtain === "closed" ? "closed" : "open",
       sound: Boolean(parsed.sound),
       notes,
@@ -449,90 +496,143 @@ function init() {
   const preview = readPreview();
   let state = loadState();
   const scene = {
+    key: "",
     temp: null,
     code: null,
+    apparent: null,
+    humidity: null,
+    wind: null,
+    windDir: null,
+    pressure: null,
+    precip: null,
     sunrise: null,
     sunset: null,
+    currentTime: null,
+    hourly: [],
+    daily: [],
     failed: false,
+    stale: false,
     updated: 0,
     kind: "clear",
     phase: "day",
   };
-  const audio = { ctx: null, rain: null, room: null };
+  const audio = { ctx: null, master: null, beds: {}, birdTimer: 0 };
+  const noise = {};
   let searchToken = 0;
   let searchTimer = 0;
+  let weatherToken = 0;
+  let flashTimer = 0;
+  let shownPainting = "day";
+  let viewIndex = 0;
+  let drawerTab = "notes";
+  let lastOpener = null;
+  let plantKey = "";
+  let lastKind = "";
 
-  const room = document.querySelector("#room");
-  const pane = document.querySelector("#pane");
-  const windowEl = document.querySelector("#window");
-  const sun = document.querySelector("#sun");
-  const moon = document.querySelector("#moon");
-  const stars = document.querySelector("#stars");
-  const rain = document.querySelector("#rain");
-  const snow = document.querySelector("#snow");
-  const hud = document.querySelector("#hud");
-  const notice = document.querySelector("#notice");
-  const cityButton = document.querySelector("#city-button");
-  const soundButton = document.querySelector("#sound");
-  const form = document.querySelector("#note-form");
-  const note = document.querySelector("#note");
-  const count = document.querySelector("#count");
-  const plant = document.querySelector("#plant");
-  const plantStatus = document.querySelector("#plant-status");
-  const waterButton = document.querySelector("#water");
-  const cup = document.querySelector("#cup");
-  const cat = document.querySelector("#cat");
-  const curtainButtons = [document.querySelector("#curtain-left"), document.querySelector("#curtain-right")];
-  const curtainToggle = document.querySelector("#curtain-toggle");
-  const drawer = document.querySelector("#drawer");
-  const drawerButton = document.querySelector("#drawer-button");
-  const drawerList = document.querySelector("#drawer-list");
-  const drawerEmpty = document.querySelector("#drawer-empty");
-  const scrim = document.querySelector("#scrim");
-  const dialog = document.querySelector("#city-dialog");
-  const cityInput = document.querySelector("#city-input");
-  const cityResults = document.querySelector("#city-results");
-  const cityMessage = document.querySelector("#city-message");
-  const locateButton = document.querySelector("#locate");
-  const cityClose = document.querySelector("#city-close");
-  const live = document.querySelector("#live");
-  const previewFlag = document.querySelector("#preview-flag");
-  const foliage = plant.querySelector(".foliage");
-  const leaves = [...plant.querySelectorAll(".leaf")];
+  const $ = (selector) => document.querySelector(selector);
+  const room = $("#room");
+  const pane = $("#pane");
+  const windowEl = $("#window");
+  const sun = $("#sun");
+  const moon = $("#moon");
+  const stars = $("#stars");
+  const rain = $("#rain");
+  const snow = $("#snow");
+  const flash = $("#flash");
+  const bolt = $("#bolt");
+  const views = [$("#view-a"), $("#view-b")];
+  const notice = $("#notice");
+  const plaqueTitle = $("#plaque-title");
+  const plaqueMeta = $("#plaque-meta");
+  const plaqueExtra = $("#plaque-extra");
+  const cityButton = $("#city-button");
+  const soundButton = $("#sound");
+  const focusButton = $("#focus-button");
+  const focusExit = $("#focus-exit");
+  const form = $("#note-form");
+  const note = $("#note");
+  const count = $("#count");
+  const plantWrap = $("#plant-wrap");
+  const plant = $("#plant");
+  const plantViewImg = $("#plant-view");
+  const meter = $("#plant-meter");
+  const meterLeaves = [...meter.querySelectorAll("i")];
+  const meterFlower = meter.querySelector("b");
+  const plantStatus = $("#plant-status");
+  const waterButton = $("#water");
+  const cup = $("#cup");
+  const cat = $("#cat");
+  const curtainButtons = [$("#curtain-left"), $("#curtain-right")];
+  const curtainToggle = $("#curtain-toggle");
+  const drawer = $("#drawer");
+  const drawerTitle = $("#drawer-title");
+  const drawerButton = $("#drawer-button");
+  const drawerClose = $("#drawer-close");
+  const tabNotes = $("#tab-notes");
+  const tabWeather = $("#tab-weather");
+  const panelNotes = $("#panel-notes");
+  const panelWeather = $("#panel-weather");
+  const noteSearch = $("#note-search");
+  const exportButton = $("#export-notes");
+  const drawerStat = $("#drawer-stat");
+  const drawerList = $("#drawer-list");
+  const drawerEmpty = $("#drawer-empty");
+  const wxHead = $("#wx-head");
+  const wxNow = $("#wx-now");
+  const wxHourly = $("#wx-hourly");
+  const wxDaily = $("#wx-daily");
+  const wxNote = $("#wx-note");
+  const wxRetry = $("#wx-retry");
+  const scrim = $("#scrim");
+  const dialog = $("#city-dialog");
+  const cityInput = $("#city-input");
+  const cityResults = $("#city-results");
+  const cityMessage = $("#city-message");
+  const cityQuick = $("#city-quick");
+  const cityRecent = $("#city-recent");
+  const cityRecentBlock = $("#city-recent-block");
+  const locateButton = $("#locate");
+  const cityClose = $("#city-close");
+  const live = $("#live");
+  const previewFlag = $("#preview-flag");
 
-  buildWindows(document.querySelector("#skyline"));
   makeStars();
   drawer.inert = true;
   previewFlag.hidden = !preview.active;
+  applyCache();
   setCurtain(state.curtain !== "closed", false);
   updateSoundButton();
   updateCount();
   renderScene();
   renderNotes();
-  loadWeather();
+  renderCityLists();
+  loadWeather(true);
 
   setInterval(renderScene, 30000);
   setInterval(() => {
     if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
   }, 60000);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") {
-      renderScene();
-      if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
-    }
+    if (document.visibilityState !== "visible") return;
+    renderScene();
+    scheduleFlash(true);
+    if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
   });
 
-  soundButton.addEventListener("click", () => {
-    state.sound = !state.sound;
-    save();
-    updateSoundButton();
-    syncAmbient(true);
-  });
+  soundButton.addEventListener("click", toggleSound);
+  focusButton.addEventListener("click", () => setFocus(!document.body.classList.contains("is-focus")));
+  focusExit.addEventListener("click", () => setFocus(false));
 
   curtainButtons.forEach((button) => button.addEventListener("click", () => setCurtain(state.curtain === "closed")));
   curtainToggle.addEventListener("click", () => setCurtain(state.curtain === "closed"));
 
   note.addEventListener("input", updateCount);
+  note.addEventListener("keydown", (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const text = note.value.trim();
@@ -545,7 +645,7 @@ function init() {
     }
     const today = realParts();
     const item = {
-      id: `${Date.now()}`,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       text: text.slice(0, 80),
       date: today.key,
       weather: weatherLabel(scene.kind),
@@ -566,12 +666,13 @@ function init() {
     const next = waterPlant(state.plant, today);
     state.plant = { lastWatered: next.lastWatered, streak: next.streak };
     save();
+    plantKey = "";
     renderPlant(today);
-    if (next.changed) {
-      plant.classList.add("just-watered");
-      window.setTimeout(() => plant.classList.remove("just-watered"), 1200);
-      say("浇过水了");
-    }
+    if (!next.changed) return;
+    drip();
+    plantWrap.classList.add("just-watered");
+    window.setTimeout(() => plantWrap.classList.remove("just-watered"), 1300);
+    say("浇过水了");
   });
 
   cat.addEventListener("click", () => {
@@ -582,21 +683,38 @@ function init() {
     if (state.sound) purr();
   });
 
-  drawerButton.addEventListener("click", () => setDrawer(!drawer.classList.contains("open")));
+  drawerButton.addEventListener("click", () => setDrawer(!drawer.classList.contains("open"), drawerTab));
+  drawerClose.addEventListener("click", () => setDrawer(false));
   scrim.addEventListener("click", () => setDrawer(false));
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    if (dialog.open) dialog.close();
-    else setDrawer(false);
+  tabNotes.addEventListener("click", () => setTab("notes"));
+  tabWeather.addEventListener("click", () => setTab("weather"));
+  drawer.querySelector(".tabs").addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    setTab(drawerTab === "notes" ? "weather" : "notes");
+  });
+  drawer.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const items = [...drawer.querySelectorAll("button:not([disabled]), input, [tabindex]:not([tabindex='-1'])")].filter((el) => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+  noteSearch.addEventListener("input", renderNotes);
+  exportButton.addEventListener("click", exportNotes);
+  wxRetry.addEventListener("click", () => {
+    say("正在重新看天气");
+    loadWeather(true);
   });
 
-  cityButton.addEventListener("click", () => {
-    cityInput.value = "";
-    cityResults.replaceChildren();
-    cityMessage.textContent = "";
-    dialog.showModal();
-    cityInput.focus();
-  });
+  cityButton.addEventListener("click", openCity);
   cityClose.addEventListener("click", () => dialog.close());
   cityInput.addEventListener("input", () => {
     window.clearTimeout(searchTimer);
@@ -609,19 +727,80 @@ function init() {
     searchTimer = window.setTimeout(() => searchCities(query), 280);
   });
   cityInput.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const first = cityResults.querySelector("button");
+      if (first) first.click();
+    } else if (event.key === "ArrowDown") {
+      const first = cityResults.querySelector("button");
+      if (first) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  cityResults.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    const buttons = [...cityResults.querySelectorAll("button")];
+    const index = buttons.indexOf(document.activeElement);
+    if (index < 0) return;
     event.preventDefault();
-    const first = cityResults.querySelector("button");
-    if (first) first.click();
+    const next = event.key === "ArrowDown" ? buttons[index + 1] : buttons[index - 1];
+    if (next) next.focus();
+    else if (event.key === "ArrowUp") cityInput.focus();
   });
   locateButton.addEventListener("click", locate);
 
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (dialog.open) return;
+      if (drawer.classList.contains("open")) setDrawer(false);
+      else if (document.body.classList.contains("is-focus")) setFocus(false);
+      return;
+    }
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || dialog.open) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    const key = event.key.toLowerCase();
+    if (key === "n") {
+      event.preventDefault();
+      note.focus();
+    } else if (key === "c") {
+      event.preventDefault();
+      openCity();
+    } else if (key === "d") {
+      event.preventDefault();
+      setDrawer(!drawer.classList.contains("open") || drawerTab !== "notes", "notes");
+    } else if (key === "w") {
+      event.preventDefault();
+      setDrawer(!drawer.classList.contains("open") || drawerTab !== "weather", "weather");
+    } else if (key === "s") {
+      event.preventDefault();
+      toggleSound();
+    } else if (key === "f") {
+      event.preventDefault();
+      setFocus(!document.body.classList.contains("is-focus"));
+    }
+  });
+
   function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* storage full or blocked: keep working in memory */
+    }
   }
 
   function say(text) {
     live.textContent = text;
+  }
+
+  function setText(el, text) {
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  function pad(value) {
+    return String(value).padStart(2, "0");
   }
 
   function reduceMotion() {
@@ -650,6 +829,10 @@ function init() {
     return scene.code == null ? 1 : scene.code;
   }
 
+  function cityKey(city) {
+    return `${Number(city.latitude).toFixed(2)},${Number(city.longitude).toFixed(2)}`;
+  }
+
   function renderScene() {
     const parts = viewParts();
     const code = effectiveCode();
@@ -659,23 +842,9 @@ function init() {
       : phaseFromSun(parts.minutes, scene.sunrise, scene.sunset);
     scene.kind = kind;
     scene.phase = phase;
-    const colors = tintSky(skyColors(skyHour(parts, phase, scene.sunrise, scene.sunset)), kind);
-    const tint = PHASE_TINT[phase];
-    pane.dataset.phase = phase;
-    pane.dataset.weather = kind;
-    pane.style.setProperty("--sky-top", rgb(colors.top));
-    pane.style.setProperty("--sky-bottom", rgb(colors.bottom));
-    pane.style.setProperty("--bldg", tint.bldg);
-    pane.style.setProperty("--bldg-far", tint.far);
-    pane.style.setProperty("--ground", tint.ground);
-    pane.style.setProperty("--hill", tint.hill);
-    pane.style.setProperty("--tree", tint.tree);
-    const viewName = paintingName(phase, kind);
-    const viewEl = document.querySelector("#view");
-    if (viewEl) {
-      const nextSrc = asset(`./views/${viewName}.jpg`);
-      if (!viewEl.getAttribute("src")?.includes(`/${viewName}.jpg`)) viewEl.src = nextSrc;
-    }
+    if (pane.dataset.phase !== phase) pane.dataset.phase = phase;
+    if (pane.dataset.weather !== kind) pane.dataset.weather = kind;
+    showPainting(paintingName(phase, kind));
     room.dataset.lamp = phase === "night" ? "on" : phase === "dusk" ? "dim" : "off";
 
     const arc = parts.previewTime || scene.sunrise == null
@@ -684,90 +853,194 @@ function init() {
     const hideSun = !arc || kind === "rain" || kind === "thunder" || kind === "fog" || kind === "snow" || kind === "overcast";
     sun.hidden = hideSun;
     if (!hideSun) {
-      sun.style.left = `${arc.left}%`;
-      sun.style.top = `${arc.top}%`;
+      sun.style.left = `${arc.left.toFixed(1)}%`;
+      sun.style.top = `${arc.top.toFixed(1)}%`;
+      sun.style.setProperty("--sun-alpha", Math.min(1, arc.height * 2.6).toFixed(2));
     }
 
     const forcedMoon = preview.moon !== null && !Number.isNaN(preview.moon);
-    const showMoon = forcedMoon || ((phase === "night" || phase === "dusk") && (kind === "clear" || kind === "partly") && moonIllumination(moonPhase(new Date())) > 0.04);
-    moon.hidden = !showMoon;
-    if (showMoon) drawMoon(moon, forcedMoon ? preview.moon : moonPhase(new Date()));
+    const moonValue = forcedMoon ? preview.moon : moonPhase(new Date());
+    const showMoon = forcedMoon || (phase === "night" && (kind === "clear" || kind === "partly") && moonIllumination(moonValue) > 0.04);
+    moon.toggleAttribute("hidden", !showMoon);
+    if (showMoon) moon.style.setProperty("--moon-x", (MOON.x + moonShadowShift(moonValue, MOON.r)).toFixed(1));
 
     ensureWeather(kind);
+    if (kind !== lastKind) {
+      lastKind = kind;
+      scheduleFlash(true);
+    }
     cup.dataset.steam = parts.hour >= 6 && parts.hour < 11 ? "on" : "off";
     cat.hidden = !(preview.cat || catVisits(parts.key, phase));
-    notice.textContent = `今日留意：${dailyNotice(parts.key)}`;
-    const hh = String(parts.hour).padStart(2, "0");
-    const mm = String(parts.minute).padStart(2, "0");
-    const temp = scene.temp == null ? "" : ` ${Math.round(scene.temp)}°`;
-    hud.textContent = `${hh}:${mm} · ${weatherLabel(kind)}${temp}`;
+    setText(notice, `今日留意：${dailyNotice(parts.key)}`);
+    renderPlaque(parts, kind);
     renderCityButton();
     renderPlant(realParts().key);
     document.title = `窗台 · ${state.city.name}`;
     syncAmbient(false);
+    if (drawer.classList.contains("open") && drawerTab === "weather") renderWeatherPanel();
+  }
+
+  function showPainting(name) {
+    if (name === shownPainting) return;
+    shownPainting = name;
+    const next = views[1 - viewIndex];
+    const current = views[viewIndex];
+    const src = asset(`./views/${name}.jpg`);
+    const swap = () => {
+      next.classList.add("is-shown");
+      current.classList.remove("is-shown");
+      pane.dataset.painting = name;
+      viewIndex = 1 - viewIndex;
+    };
+    if (next.getAttribute("src") === src) {
+      swap();
+      return;
+    }
+    next.onload = () => {
+      next.onload = null;
+      swap();
+    };
+    next.onerror = () => {
+      next.onerror = null;
+    };
+    next.src = src;
+  }
+
+  function renderPlaque(parts, kind) {
+    setText(plaqueTitle, `《${paintingTitle(scene.phase, kind)}》`);
+    const temp = scene.temp == null ? "" : ` ${Math.round(scene.temp)}°`;
+    const status = scene.failed && scene.temp == null ? " · 天气未更新" : "";
+    setText(plaqueMeta, `${pad(parts.hour)}:${pad(parts.minute)} · ${weatherLabel(kind)}${temp}${status}`);
+    const bits = [];
+    if (scene.apparent != null) bits.push(`体感 ${Math.round(scene.apparent)}°`);
+    if (scene.humidity != null) bits.push(`湿度 ${Math.round(scene.humidity)}%`);
+    if (scene.wind != null) {
+      const dir = windDirection(scene.windDir);
+      bits.push(`${dir ? `${dir}风` : "风"} ${windLevel(scene.wind)} 级`);
+    }
+    setText(plaqueExtra, bits.join(" · "));
   }
 
   function renderCityButton() {
     const label = cityLabel(state.city);
     cityButton.setAttribute("aria-label", `更换城市，当前${label}`);
     if (scene.temp == null && scene.failed) {
-      cityButton.textContent = `${label} · 天气未更新`;
+      setText(cityButton, `${label} · 天气未更新`);
       return;
     }
     if (scene.temp == null) {
-      cityButton.textContent = `${label} · 正在看天气`;
+      setText(cityButton, `${label} · 正在看天气`);
       return;
     }
-    cityButton.textContent = `${label} ${Math.round(scene.temp)}°`;
+    setText(cityButton, `${label} ${Math.round(scene.temp)}°`);
   }
 
   function renderPlant(today) {
     const view = plantView(state.plant, today);
-    leaves.forEach((leaf, index) => {
-      leaf.style.opacity = index < view.leaves ? "1" : "0";
-      leaf.setAttribute("fill", view.droop && view.leaves ? "#8a8644" : LEAF_COLORS[index]);
-    });
-    foliage.setAttribute("transform", view.droop && view.leaves ? "rotate(10 80 140)" : "");
-    plant.classList.toggle("has-leaves", view.leaves > 0);
-    plant.classList.toggle("flower", view.flower);
-    plant.classList.toggle("droop", Boolean(view.droop && view.leaves));
-    plant.classList.toggle("watered", view.wateredToday);
-    const look = view.droop && view.leaves ? "droop" : "grown";
+    const key = `${view.leaves}|${view.flower}|${view.droop}|${view.wateredToday}|${view.streak}|${today}`;
+    if (key === plantKey) return;
+    plantKey = key;
+    const drooping = Boolean(view.droop && view.leaves);
+    const look = drooping ? "droop" : "grown";
     plant.dataset.look = look;
-    const plantImg = plant.querySelector(".plant-view");
-    if (plantImg && !plantImg.getAttribute("src")?.includes(`plant-${look}.png`)) {
-      plantImg.src = asset(`./views/plant-${look}.png`);
+    plant.style.setProperty("--grow", GROW[view.leaves].toFixed(3));
+    plant.classList.toggle("flower", view.flower);
+    plant.classList.toggle("droop", drooping);
+    plantWrap.classList.toggle("watered", view.wateredToday);
+    plantWrap.classList.toggle("droop", drooping);
+    if (!plantViewImg.getAttribute("src")?.includes(`plant-${look}.png`)) {
+      plantViewImg.src = asset(`./views/plant-${look}.png`);
     }
+    meterLeaves.forEach((dot, index) => dot.classList.toggle("on", index < view.leaves));
+    meterFlower.classList.toggle("on", view.flower);
     waterButton.disabled = view.wateredToday;
-    waterButton.textContent = view.wateredToday ? "今天浇过了" : "浇水";
-    plantStatus.textContent = plantCaption(view);
+    setText(waterButton, view.wateredToday ? "今天浇过了" : "浇水");
+    setText(plantStatus, plantCaption(view));
   }
 
   function plantCaption(view) {
     if (!view.streak && view.gap === null) return "还没浇过水";
     if (view.flower) return "开花了";
-    if (view.droop && view.leaves) return "叶子耷下来了";
+    if (view.droop && view.leaves) return "叶子耷下来了，浇点水";
     if (view.gap === 2) return "该浇水了";
     if (view.gap === 1) return "昨天浇过";
-    return `连续 ${view.streak} 天`;
+    return `连续 ${view.streak} 天 · ${view.leaves} 片叶`;
   }
 
   function renderNotes() {
     const today = realParts().key;
-    drawerList.replaceChildren();
-    drawerEmpty.hidden = state.notes.length > 0;
-    for (const item of state.notes) {
-      const li = document.createElement("li");
-      const text = document.createElement("p");
-      text.textContent = item.text;
-      const meta = document.createElement("p");
-      meta.className = "slip-meta";
-      const temp = item.temp == null || Number.isNaN(Number(item.temp)) ? "" : ` ${Math.round(Number(item.temp))}°`;
-      meta.textContent = `${formatNoteDate(item.date, today)} · ${item.city || ""} · ${item.weather || ""}${temp}`;
-      li.append(text, meta);
-      drawerList.append(li);
+    const stats = noteStats(state.notes, today);
+    setText(
+      drawerStat,
+      state.notes.length ? `已写 ${stats.total} 句 · 记录 ${stats.days} 天${stats.streak > 1 ? ` · 连续 ${stats.streak} 天` : ""}` : "",
+    );
+    const query = noteSearch.value.trim().toLowerCase();
+    const list = query
+      ? state.notes.filter((item) => `${item.text} ${item.city || ""} ${item.weather || ""} ${item.date || ""}`.toLowerCase().includes(query))
+      : state.notes;
+    drawerList.replaceChildren(...list.map((item) => slip(item, today)));
+    drawerEmpty.hidden = list.length > 0;
+    setText(drawerEmpty, state.notes.length ? "没有找到相关的句子。" : "抽屉还是空的。写一句，让它飞出去。");
+    setText(drawerButton, state.notes.length ? `抽屉 ${state.notes.length}` : "抽屉");
+  }
+
+  function slip(item, today) {
+    const li = document.createElement("li");
+    const text = document.createElement("p");
+    text.className = "slip-text";
+    text.textContent = item.text;
+    const meta = document.createElement("p");
+    meta.className = "slip-meta";
+    const temp = item.temp == null || Number.isNaN(Number(item.temp)) ? "" : ` ${Math.round(Number(item.temp))}°`;
+    meta.textContent = [formatNoteDate(item.date, today), item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join(" · ");
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "slip-del";
+    del.textContent = "×";
+    del.setAttribute("aria-label", "删除这一句");
+    del.addEventListener("click", () => {
+      if (del.dataset.armed === "true") {
+        state.notes = state.notes.filter((note) => note.id !== item.id);
+        save();
+        renderNotes();
+        say("删掉了一句");
+        return;
+      }
+      del.dataset.armed = "true";
+      del.textContent = "删除？";
+      del.setAttribute("aria-label", "再点一次确认删除");
+      window.setTimeout(() => {
+        if (!del.isConnected) return;
+        delete del.dataset.armed;
+        del.textContent = "×";
+        del.setAttribute("aria-label", "删除这一句");
+      }, 2600);
+    });
+    li.append(text, meta, del);
+    return li;
+  }
+
+  function exportNotes() {
+    if (!state.notes.length) {
+      say("抽屉里还没有句子");
+      return;
     }
-    drawerButton.textContent = state.notes.length ? `抽屉 ${state.notes.length}` : "抽屉";
+    const today = realParts().key;
+    const lines = [...state.notes].reverse().map((item) => {
+      const temp = item.temp == null || Number.isNaN(Number(item.temp)) ? "" : ` ${Math.round(Number(item.temp))}°`;
+      const head = [item.date, item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join("  ");
+      return `${head}\n${item.text}`;
+    });
+    const blob = new Blob([`窗台 · 飞出去的句子\n\n${lines.join("\n\n")}\n`], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `窗台句子-${today}.txt`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    say("句子已经导出");
   }
 
   function setCurtain(open, persist = true) {
@@ -777,29 +1050,67 @@ function init() {
     }
     windowEl.classList.toggle("is-open", open);
     const label = open ? "合上窗帘" : "拉开窗帘";
-    curtainToggle.textContent = label;
-    curtainButtons.forEach((button) => {
-      button.setAttribute("aria-label", label);
-      button.setAttribute("aria-pressed", open ? "true" : "false");
-    });
+    setText(curtainToggle, label);
+    curtainButtons.forEach((button) => button.setAttribute("aria-label", label));
   }
 
-  function setDrawer(open) {
+  function setDrawer(open, tab) {
+    if (open && tab) setTab(tab, false);
+    if (open === drawer.classList.contains("open")) return;
     drawer.classList.toggle("open", open);
     drawer.setAttribute("aria-hidden", open ? "false" : "true");
     drawerButton.setAttribute("aria-expanded", open ? "true" : "false");
     drawer.inert = !open;
     scrim.hidden = !open;
-    if (open) document.querySelector("#drawer-title").focus();
+    if (open) {
+      lastOpener = document.activeElement;
+      drawerTitle.focus();
+    } else if (lastOpener && lastOpener.isConnected) {
+      lastOpener.focus();
+    }
+  }
+
+  function setTab(tab, focus = true) {
+    drawerTab = tab;
+    const notes = tab === "notes";
+    tabNotes.setAttribute("aria-selected", notes ? "true" : "false");
+    tabWeather.setAttribute("aria-selected", notes ? "false" : "true");
+    tabNotes.tabIndex = notes ? 0 : -1;
+    tabWeather.tabIndex = notes ? -1 : 0;
+    panelNotes.hidden = !notes;
+    panelWeather.hidden = notes;
+    if (!notes) renderWeatherPanel();
+    if (focus) (notes ? tabNotes : tabWeather).focus();
   }
 
   function updateCount() {
-    count.textContent = `${note.value.trim().length}/80`;
+    setText(count, `${note.value.trim().length}/80`);
+  }
+
+  function toggleSound() {
+    state.sound = !state.sound;
+    save();
+    updateSoundButton();
+    syncAmbient(true);
+    say(state.sound ? "环境声打开了" : "环境声关掉了");
   }
 
   function updateSoundButton() {
     soundButton.setAttribute("aria-pressed", state.sound ? "true" : "false");
     soundButton.setAttribute("aria-label", state.sound ? "关闭声音" : "打开声音");
+  }
+
+  function setFocus(on) {
+    document.body.classList.toggle("is-focus", on);
+    focusButton.setAttribute("aria-pressed", on ? "true" : "false");
+    focusExit.hidden = !on;
+    if (on) {
+      setDrawer(false);
+      focusExit.focus();
+      say("只看窗外，按 Esc 回到窗台");
+    } else {
+      focusButton.focus();
+    }
   }
 
   function ensureWeather(kind) {
@@ -808,49 +1119,48 @@ function init() {
     rain.replaceChildren();
     snow.replaceChildren();
     const quiet = reduceMotion();
-    if (kind === "rain" || kind === "thunder") {
-      fillDrops(rain, quiet ? 16 : 40, "drop", quiet);
-      fillStreaks(rain);
-    }
-    if (kind === "snow") fillDrops(snow, quiet ? 14 : 34, "flake", quiet);
+    if (kind === "rain" || kind === "thunder") fillDrops(rain, quiet ? 18 : 46, "drop", quiet);
+    if (kind === "snow") fillDrops(snow, quiet ? 16 : 38, "flake", quiet);
   }
 
   function fillDrops(container, amount, className, quiet) {
     for (let i = 0; i < amount; i += 1) {
       const drop = document.createElement("i");
-      drop.className = className;
-      drop.style.left = `${Math.random() * 100}%`;
-      if (quiet) {
-        drop.style.top = `${Math.random() * 100}%`;
-        drop.style.animation = "none";
+      drop.style.left = `${(Math.random() * 104 - 2).toFixed(1)}%`;
+      if (className === "drop") {
+        drop.style.setProperty("--w", `${(1.6 + Math.random() * 2.2).toFixed(1)}px`);
+        drop.style.setProperty("--h", `${Math.round(30 + Math.random() * 44)}px`);
+        drop.style.setProperty("--o", (0.4 + Math.random() * 0.45).toFixed(2));
       } else {
-        drop.style.animationDelay = `${-Math.random() * 6}s`;
-        drop.style.animationDuration = `${className === "flake" ? 7 + Math.random() * 7 : 0.85 + Math.random() * 1.15}s`;
+        drop.style.setProperty("--s", `${(4 + Math.random() * 6).toFixed(1)}px`);
+        drop.style.setProperty("--dx", `${Math.round(Math.random() * 44 - 22)}px`);
+        drop.style.setProperty("--o", (0.6 + Math.random() * 0.4).toFixed(2));
+      }
+      if (quiet) {
+        drop.style.top = `${(Math.random() * 100).toFixed(1)}%`;
+        drop.style.animation = "none";
+        if (className === "drop") drop.style.transform = "rotate(13deg)";
+      } else {
+        const duration = className === "flake" ? 7 + Math.random() * 7 : 0.8 + Math.random() * 0.9;
+        drop.style.setProperty("--d", `${duration.toFixed(2)}s`);
+        drop.style.setProperty("--delay", `${(-Math.random() * 9).toFixed(2)}s`);
       }
       container.appendChild(drop);
     }
   }
 
-  function fillStreaks(container) {
-    for (let i = 0; i < 10; i += 1) {
-      const streak = document.createElement("i");
-      streak.className = "streak";
-      streak.style.left = `${Math.random() * 100}%`;
-      streak.style.top = `${Math.random() * 68}%`;
-      streak.style.height = `${28 + Math.random() * 54}px`;
-      container.appendChild(streak);
-    }
-  }
-
   function makeStars() {
-    for (let i = 0; i < 28; i += 1) {
+    for (let i = 0; i < 16; i += 1) {
       const star = document.createElement("i");
-      star.style.left = `${Math.random() * 100}%`;
-      star.style.top = `${Math.random() * 48}%`;
-      star.style.opacity = String(0.35 + Math.random() * 0.65);
-      const size = Math.random() < 0.18 ? 2.5 : 1.6;
-      star.style.width = `${size}px`;
-      star.style.height = `${size}px`;
+      let left = 4 + Math.random() * 92;
+      let top = 3 + Math.random() * 30;
+      if (left > 58 && left < 76 && top < 22) top += 20;
+      star.style.left = `${left.toFixed(1)}%`;
+      star.style.top = `${top.toFixed(1)}%`;
+      star.style.setProperty("--s", `${(2.2 + Math.random() * 2).toFixed(1)}px`);
+      star.style.setProperty("--o", (0.45 + Math.random() * 0.5).toFixed(2));
+      star.style.setProperty("--d", `${(3 + Math.random() * 4).toFixed(1)}s`);
+      star.style.setProperty("--delay", `${(-Math.random() * 6).toFixed(1)}s`);
       stars.appendChild(star);
     }
   }
@@ -873,36 +1183,307 @@ function init() {
     animation.onfinish = () => plane.remove();
   }
 
-  async function loadWeather() {
+  function drip() {
+    if (reduceMotion()) return;
+    for (let i = 0; i < 7; i += 1) {
+      const drop = document.createElement("i");
+      drop.className = "drip";
+      drop.style.left = `${(30 + Math.random() * 40).toFixed(1)}%`;
+      drop.style.animationDelay = `${(i * 0.09 + Math.random() * 0.08).toFixed(2)}s`;
+      plantWrap.append(drop);
+      window.setTimeout(() => drop.remove(), 1600);
+    }
+  }
+
+  /* Weather */
+  function applyWeather(data, key) {
+    const current = data.current || {};
+    const daily = data.daily || {};
+    scene.key = key;
+    scene.currentTime = current.time || null;
+    scene.temp = num(current.temperature_2m);
+    scene.code = num(current.weather_code) ?? 0;
+    scene.apparent = num(current.apparent_temperature);
+    scene.humidity = num(current.relative_humidity_2m);
+    scene.wind = num(current.wind_speed_10m);
+    scene.windDir = num(current.wind_direction_10m);
+    scene.pressure = num(current.surface_pressure);
+    scene.precip = num(current.precipitation);
+    scene.sunrise = clockMinutes(daily.sunrise?.[0]);
+    scene.sunset = clockMinutes(daily.sunset?.[0]);
+    scene.hourly = sliceHours(data.hourly, current.time);
+    scene.daily = (daily.time || []).slice(0, DAYS_AHEAD).map((date, index) => ({
+      date,
+      code: num(daily.weather_code?.[index]) ?? 0,
+      max: num(daily.temperature_2m_max?.[index]),
+      min: num(daily.temperature_2m_min?.[index]),
+      pop: num(daily.precipitation_probability_max?.[index]),
+    }));
+  }
+
+  function readWeatherCache(key) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(WEATHER_KEY) || "null");
+      return cached && cached.key === key && cached.data ? cached : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeWeatherCache() {
+    try {
+      const data = {
+        current: {
+          time: scene.currentTime,
+          temperature_2m: scene.temp,
+          weather_code: scene.code,
+          apparent_temperature: scene.apparent,
+          relative_humidity_2m: scene.humidity,
+          wind_speed_10m: scene.wind,
+          wind_direction_10m: scene.windDir,
+          surface_pressure: scene.pressure,
+          precipitation: scene.precip,
+        },
+        hourly: {
+          time: scene.hourly.map((hour) => hour.time),
+          temperature_2m: scene.hourly.map((hour) => hour.temp),
+          weather_code: scene.hourly.map((hour) => hour.code),
+          precipitation_probability: scene.hourly.map((hour) => hour.pop),
+        },
+        daily: {
+          time: scene.daily.map((day) => day.date),
+          sunrise: scene.daily.map(() => null),
+          sunset: scene.daily.map(() => null),
+          weather_code: scene.daily.map((day) => day.code),
+          temperature_2m_max: scene.daily.map((day) => day.max),
+          temperature_2m_min: scene.daily.map((day) => day.min),
+          precipitation_probability_max: scene.daily.map((day) => day.pop),
+        },
+      };
+      localStorage.setItem(WEATHER_KEY, JSON.stringify({ key: scene.key, savedAt: scene.updated, data }));
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+
+  function applyCache() {
+    const cached = readWeatherCache(cityKey(state.city));
+    if (!cached) return;
+    applyWeather(cached.data, cached.key);
+    scene.updated = cached.savedAt || 0;
+    scene.stale = true;
+  }
+
+  async function loadWeather(force = false) {
     const city = state.city;
+    const key = cityKey(city);
+    if (!force && scene.key === key && scene.updated && Date.now() - scene.updated < 9 * 60 * 1000) return;
+    const token = ++weatherToken;
     const url = new URL("https://api.open-meteo.com/v1/forecast");
     url.searchParams.set("latitude", String(city.latitude));
     url.searchParams.set("longitude", String(city.longitude));
-    url.searchParams.set("current", "temperature_2m,weather_code,precipitation");
-    url.searchParams.set("daily", "sunrise,sunset");
-    url.searchParams.set("forecast_days", "1");
+    url.searchParams.set("current", "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m");
+    url.searchParams.set("hourly", "temperature_2m,weather_code,precipitation_probability");
+    url.searchParams.set("daily", "sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
+    url.searchParams.set("forecast_days", String(DAYS_AHEAD));
     url.searchParams.set("timezone", "auto");
     try {
       const response = await fetch(url);
       if (!response.ok) throw new Error(String(response.status));
       const data = await response.json();
+      if (token !== weatherToken) return;
       if (data.timezone && data.timezone !== state.city.timezone) {
         state.city = { ...state.city, timezone: data.timezone };
         save();
       }
-      scene.temp = data.current?.temperature_2m ?? null;
-      scene.code = data.current?.weather_code ?? 0;
-      scene.sunrise = clockMinutes(data.daily?.sunrise?.[0]);
-      scene.sunset = clockMinutes(data.daily?.sunset?.[0]);
+      applyWeather(data, key);
       scene.failed = false;
+      scene.stale = false;
       scene.updated = Date.now();
+      writeWeatherCache();
     } catch {
-      if (scene.code == null) {
-        scene.code = 1;
-        scene.failed = true;
+      if (token !== weatherToken) return;
+      const cached = readWeatherCache(key);
+      if (cached && (scene.key !== key || scene.temp == null)) {
+        applyWeather(cached.data, cached.key);
+        scene.updated = cached.savedAt || 0;
+        scene.stale = true;
       }
+      if (scene.code == null) scene.code = 1;
+      scene.failed = true;
     }
     renderScene();
+    renderWeatherPanel();
+  }
+
+  function weatherIcon(kind) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS(SVG_NS, "use");
+    use.setAttribute("href", `#wx-${kind}`);
+    svg.append(use);
+    return svg;
+  }
+
+  function span(className, text) {
+    const el = document.createElement("span");
+    el.className = className;
+    el.textContent = text;
+    return el;
+  }
+
+  function clockText(minutes) {
+    if (minutes == null) return "—";
+    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+  }
+
+  function renderWeatherPanel() {
+    const parts = realParts();
+    const kind = scene.kind;
+    const temp = scene.temp == null ? "" : ` ${Math.round(scene.temp)}°`;
+    let head = `${state.city.name} · ${weatherLabel(kind)}${temp} · ${pad(parts.hour)}:${pad(parts.minute)}`;
+    if (scene.failed) head = scene.temp == null ? `${state.city.name} · 天气暂时没更新` : `${state.city.name} · 下面还是上次看到的天气`;
+    setText(wxHead, head);
+
+    const dir = windDirection(scene.windDir);
+    const tiles = [
+      ["体感", scene.apparent == null ? "—" : `${Math.round(scene.apparent)}°`],
+      ["湿度", scene.humidity == null ? "—" : `${Math.round(scene.humidity)}%`],
+      ["风", scene.wind == null ? "—" : `${dir ? `${dir}风` : "风"} ${windLevel(scene.wind)} 级`],
+      ["气压", scene.pressure == null ? "—" : `${Math.round(scene.pressure)} hPa`],
+      ["降水", scene.precip == null ? "—" : `${scene.precip.toFixed(1)} mm`],
+      ["日出日落", scene.sunrise == null ? "—" : `${clockText(scene.sunrise)} / ${clockText(scene.sunset)}`],
+    ];
+    wxNow.replaceChildren(
+      ...tiles.map(([label, value]) => {
+        const cell = document.createElement("div");
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        cell.append(dt, dd);
+        return cell;
+      }),
+    );
+    renderHourly();
+    renderDaily();
+    setText(wxNote, scene.failed ? "网络没连上，窗外先按上次看到的样子画着。" : "逐时和逐日预报同样来自 Open-Meteo。");
+    wxRetry.hidden = !scene.failed;
+  }
+
+  function renderHourly() {
+    const hours = scene.hourly;
+    if (!hours.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "还没有逐时预报。";
+      wxHourly.replaceChildren(empty);
+      return;
+    }
+    const width = 660;
+    const height = 178;
+    const left = 30;
+    const right = 30;
+    const top = 72;
+    const bottom = 134;
+    const temps = hours.map((hour) => hour.temp ?? 0);
+    const min = Math.min(...temps);
+    const max = Math.max(...temps);
+    const span = Math.max(2, max - min);
+    const step = (width - left - right) / Math.max(1, hours.length - 1);
+    const f = (value) => value.toFixed(1);
+    const points = temps.map((temp, index) => [left + index * step, bottom - ((temp - min) / span) * (bottom - top)]);
+    let line = `M${f(points[0][0])} ${f(points[0][1])}`;
+    for (let i = 1; i < points.length; i += 1) {
+      const [x0, y0] = points[i - 1];
+      const [x1, y1] = points[i];
+      const cx = f((x0 + x1) / 2);
+      line += ` C${cx} ${f(y0)}, ${cx} ${f(y1)}, ${f(x1)} ${f(y1)}`;
+    }
+    const first = points[0];
+    const last = points[points.length - 1];
+    const area = `${line} L${f(last[0])} ${bottom + 24} L${f(first[0])} ${bottom + 24} Z`;
+    let marks = "";
+    hours.forEach((hour, index) => {
+      const [x, y] = points[index];
+      const label = hour.temp == null ? "" : `${Math.round(hour.temp)}°`;
+      marks += `<use href="#wx-${weatherKind(hour.code)}" x="${f(x - 11)}" y="8" width="22" height="22"/>`;
+      if (hour.pop != null && hour.pop >= 20) {
+        marks += `<text x="${f(x)}" y="44" text-anchor="middle" font-size="10" fill="#3d6ea6">${Math.round(hour.pop)}%</text>`;
+      }
+      marks += `<circle cx="${f(x)}" cy="${f(y)}" r="4.2" fill="#fffaf0" stroke="#b8573f" stroke-width="2"/>`;
+      marks += `<text x="${f(x)}" y="${f(y - 11)}" text-anchor="middle" font-size="12" fill="#5c3d24">${label}</text>`;
+      marks += `<text x="${f(x)}" y="${bottom + 38}" text-anchor="middle" font-size="11" fill="#7a8171">${hourLabel(hour.time, index)}</text>`;
+    });
+    wxHourly.innerHTML =
+      `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="接下来 ${hours.length} 小时的温度与天气">` +
+      `<path d="${area}" fill="url(#temp-fill)"/>` +
+      `<path d="${line}" fill="none" stroke="#b8573f" stroke-width="3" stroke-linecap="round" filter="url(#rough-fine)"/>` +
+      marks +
+      "</svg>";
+  }
+
+  function renderDaily() {
+    const days = scene.daily;
+    const today = realParts().key;
+    if (!days.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "还没有逐日预报。";
+      wxDaily.replaceChildren(empty);
+      return;
+    }
+    const low = Math.min(...days.map((day) => day.min ?? 0));
+    const high = Math.max(...days.map((day) => day.max ?? 0));
+    const range = Math.max(1, high - low);
+    wxDaily.replaceChildren(
+      ...days.map((day) => {
+        const li = document.createElement("li");
+        const bar = document.createElement("span");
+        bar.className = "d-bar";
+        const fill = document.createElement("i");
+        fill.style.setProperty("--a", (((day.min ?? low) - low) / range).toFixed(3));
+        fill.style.setProperty("--b", (((day.max ?? high) - low) / range).toFixed(3));
+        bar.append(fill);
+        li.append(
+          span("d-day", weekdayLabel(day.date, today)),
+          weatherIcon(weatherKind(day.code)),
+          span("d-pop", day.pop != null && day.pop >= 20 ? `${Math.round(day.pop)}%` : ""),
+          span("d-min", day.min == null ? "—" : `${Math.round(day.min)}°`),
+          bar,
+          span("d-max", day.max == null ? "—" : `${Math.round(day.max)}°`),
+        );
+        return li;
+      }),
+    );
+  }
+
+  /* Cities */
+  function renderCityLists() {
+    const current = cityKey(state.city);
+    const chip = (city) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip";
+      button.textContent = city.name;
+      if (cityKey(city) === current) button.setAttribute("aria-current", "true");
+      button.addEventListener("click", () => chooseCity(city));
+      return button;
+    };
+    cityQuick.replaceChildren(...QUICK_CITIES.map(chip));
+    const recent = state.recent.filter((city) => cityKey(city) !== current).slice(0, 5);
+    cityRecent.replaceChildren(...recent.map(chip));
+    cityRecentBlock.hidden = recent.length === 0;
+  }
+
+  function openCity() {
+    cityInput.value = "";
+    cityResults.replaceChildren();
+    cityMessage.textContent = "";
+    renderCityLists();
+    dialog.showModal();
+    cityInput.focus();
   }
 
   async function searchCities(query) {
@@ -946,7 +1527,7 @@ function init() {
   }
 
   function chooseCity(city) {
-    state.city = {
+    const next = {
       name: city.name,
       admin1: city.admin1 || "",
       country: city.country || "",
@@ -954,17 +1535,33 @@ function init() {
       longitude: city.longitude,
       timezone: city.timezone && city.timezone !== "auto" ? city.timezone : "Asia/Shanghai",
     };
+    if (cityKey(next) !== cityKey(state.city)) {
+      state.recent = [state.city, ...state.recent.filter((item) => cityKey(item) !== cityKey(next))].slice(0, 6);
+    }
+    state.city = next;
     save();
     if (dialog.open) dialog.close();
+    scene.key = "";
     scene.temp = null;
     scene.code = null;
-    scene.failed = false;
+    scene.apparent = null;
+    scene.humidity = null;
+    scene.wind = null;
+    scene.windDir = null;
+    scene.pressure = null;
+    scene.precip = null;
     scene.sunrise = null;
     scene.sunset = null;
+    scene.hourly = [];
+    scene.daily = [];
+    scene.failed = false;
+    scene.stale = false;
+    scene.updated = 0;
     pane.dataset.bits = "";
+    applyCache();
     renderCityButton();
-    say(`现在看着${state.city.name}的窗外`);
-    loadWeather();
+    say(`现在看着${next.name}的窗外`);
+    loadWeather(true);
   }
 
   function locate() {
@@ -973,6 +1570,10 @@ function init() {
       return;
     }
     cityMessage.textContent = "正在看你在哪里…";
+    locateButton.disabled = true;
+    const done = () => {
+      locateButton.disabled = false;
+    };
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
@@ -992,96 +1593,187 @@ function init() {
             timezone: "auto",
           });
         } catch {
-          chooseCity({
-            name: "我的位置",
-            admin1: "",
-            country: "",
-            latitude,
-            longitude,
-            timezone: "auto",
-          });
+          chooseCity({ name: "我的位置", admin1: "", country: "", latitude, longitude, timezone: "auto" });
         }
+        done();
       },
       () => {
         cityMessage.textContent = "没有得到位置许可";
+        done();
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 },
     );
   }
 
-  function audioContext() {
-    if (!audio.ctx) audio.ctx = new AudioContext();
+  /* Ambient sound */
+  function ensureAudio() {
+    if (!audio.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      audio.ctx = new Ctx();
+      audio.master = audio.ctx.createGain();
+      audio.master.gain.value = 0;
+      audio.master.connect(audio.ctx.destination);
+    }
     if (audio.ctx.state === "suspended") audio.ctx.resume();
     return audio.ctx;
   }
 
-  function stopLoop(node) {
-    if (!node) return;
-    try { node.src.stop(); } catch { /* already stopped */ }
-    try { node.gain.disconnect(); } catch { /* already disconnected */ }
-  }
-
-  function loopNoise(context, { frequency, gain, brown }) {
-    const length = context.sampleRate * 2;
-    const buffer = context.createBuffer(1, length, context.sampleRate);
+  function noiseBuffer(brown) {
+    const key = brown ? "brown" : "white";
+    if (noise[key]) return noise[key];
+    const ctx = audio.ctx;
+    const length = ctx.sampleRate * 3;
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     let last = 0;
     for (let i = 0; i < length; i += 1) {
       const white = Math.random() * 2 - 1;
       last = (last + 0.02 * white) / 1.02;
-      data[i] = brown ? last * 3.2 : white;
+      data[i] = brown ? last * 3.2 : white * 0.6;
     }
-    const src = context.createBufferSource();
-    src.buffer = buffer;
+    noise[key] = buffer;
+    return buffer;
+  }
+
+  const BEDS = {
+    rain: { brown: false, type: "bandpass", frequency: 1500, q: 0.5 },
+    wind: { brown: true, type: "bandpass", frequency: 420, q: 0.9, lfo: 0.07, depth: 180 },
+    room: { brown: true, type: "lowpass", frequency: 260, q: 0.3 },
+  };
+
+  function makeBed(name) {
+    const ctx = audio.ctx;
+    const spec = BEDS[name];
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(spec.brown);
     src.loop = true;
-    const filter = context.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = frequency;
-    const amp = context.createGain();
-    amp.gain.value = gain;
+    const filter = ctx.createBiquadFilter();
+    filter.type = spec.type;
+    filter.frequency.value = spec.frequency;
+    filter.Q.value = spec.q;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
     src.connect(filter);
-    filter.connect(amp);
-    amp.connect(context.destination);
+    filter.connect(gain);
+    gain.connect(audio.master);
     src.start();
-    return { src, gain: amp };
+    if (spec.lfo) {
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = spec.lfo;
+      const depth = ctx.createGain();
+      depth.gain.value = spec.depth;
+      lfo.connect(depth);
+      depth.connect(filter.frequency);
+      lfo.start();
+    }
+    return { src, gain };
+  }
+
+  function bedLevel(name) {
+    const { kind, phase } = scene;
+    if (name === "rain") {
+      if (kind === "rain") return 0.06;
+      if (kind === "thunder") return 0.08;
+      if (kind === "snow") return 0.01;
+      return 0;
+    }
+    if (name === "wind") {
+      if (kind === "rain" || kind === "thunder") return 0.03;
+      if (kind === "snow") return 0.05;
+      if (kind === "fog") return 0.025;
+      return phase === "night" ? 0.02 : 0.035;
+    }
+    return phase === "night" || phase === "dusk" ? 0.035 : 0.01;
   }
 
   function syncAmbient(fromGesture) {
-    const kind = scene.kind;
-    const phase = scene.phase;
+    window.clearTimeout(audio.birdTimer);
     if (!state.sound) {
-      stopLoop(audio.rain);
-      stopLoop(audio.room);
-      audio.rain = null;
-      audio.room = null;
+      if (audio.ctx) audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.4);
       return;
     }
     if (!audio.ctx && !fromGesture) return;
-    const context = audioContext();
-    const wantRain = kind === "rain" || kind === "thunder" || kind === "snow";
-    if (wantRain && !audio.rain) {
-      audio.rain = loopNoise(context, {
-        frequency: kind === "snow" ? 1400 : 900,
-        gain: kind === "snow" ? 0.025 : 0.04,
-        brown: false,
-      });
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    audio.master.gain.setTargetAtTime(1, now, 0.6);
+    for (const name of Object.keys(BEDS)) {
+      const level = bedLevel(name);
+      let bed = audio.beds[name];
+      if (!bed && level > 0) bed = audio.beds[name] = makeBed(name);
+      if (bed) bed.gain.gain.setTargetAtTime(level, now, 0.8);
     }
-    if (!wantRain && audio.rain) {
-      stopLoop(audio.rain);
-      audio.rain = null;
+    scheduleBirds();
+  }
+
+  function scheduleBirds() {
+    if (!state.sound || !audio.ctx) return;
+    const { kind, phase } = scene;
+    const active = (phase === "dawn" || phase === "day") && (kind === "clear" || kind === "partly");
+    if (!active) return;
+    audio.birdTimer = window.setTimeout(() => {
+      if (document.visibilityState === "visible") chirp();
+      scheduleBirds();
+    }, 2600 + Math.random() * 6500);
+  }
+
+  function chirp() {
+    const ctx = audio.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = 2 + Math.floor(Math.random() * 3);
+    const base = 2300 + Math.random() * 1300;
+    const out = ctx.createGain();
+    out.gain.value = 0.02;
+    if (ctx.createStereoPanner) {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = Math.random() * 1.4 - 0.7;
+      out.connect(pan);
+      pan.connect(audio.master);
+    } else {
+      out.connect(audio.master);
     }
-    const wantRoom = !wantRain && (phase === "night" || phase === "dusk");
-    if (wantRoom && !audio.room) {
-      audio.room = loopNoise(context, { frequency: 280, gain: 0.012, brown: true });
-    }
-    if (!wantRoom && audio.room) {
-      stopLoop(audio.room);
-      audio.room = null;
+    for (let i = 0; i < notes; i += 1) {
+      const start = now + i * (0.11 + Math.random() * 0.05);
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(base * (1 + i * 0.04), start);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.32, start + 0.06);
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.exponentialRampToValueAtTime(1, start + 0.015);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
+      osc.connect(env);
+      env.connect(out);
+      osc.start(start);
+      osc.stop(start + 0.1);
     }
   }
 
+  function rumble() {
+    const ctx = audio.ctx;
+    if (!ctx || !state.sound) return;
+    const start = ctx.currentTime + 0.3;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(true);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 150;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.28, start + 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 3.6);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audio.master);
+    src.start(start, Math.random() * 2);
+    src.stop(start + 3.8);
+  }
+
   function purr() {
-    const context = audioContext();
+    const context = ensureAudio();
+    if (!context) return;
     const low = context.createOscillator();
     const mid = context.createOscillator();
     const amp = context.createGain();
@@ -1102,5 +1794,27 @@ function init() {
     mid.start();
     low.stop(context.currentTime + 0.45);
     mid.stop(context.currentTime + 0.45);
+  }
+
+  /* Lightning */
+  function scheduleFlash(first) {
+    window.clearTimeout(flashTimer);
+    if (scene.kind !== "thunder" || reduceMotion() || document.visibilityState !== "visible") return;
+    const wait = first ? 1200 + Math.random() * 2400 : 4500 + Math.random() * 9000;
+    flashTimer = window.setTimeout(() => {
+      strike();
+      scheduleFlash(false);
+    }, wait);
+  }
+
+  function strike() {
+    const x = 16 + Math.random() * 68;
+    pane.style.setProperty("--bolt-x", `${x.toFixed(1)}%`);
+    flash.classList.remove("on");
+    bolt.classList.remove("on");
+    void flash.getBoundingClientRect();
+    flash.classList.add("on");
+    bolt.classList.add("on");
+    if (state.sound) rumble();
   }
 }
