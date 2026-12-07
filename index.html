@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e7d7c3'/%3E%3Crect x='6' y='5' width='20' height='16' fill='%238ec5e8' stroke='%238b5a34' stroke-width='2'/%3E%3Cpath d='M16 5v16M6 13h20' stroke='%238b5a34' stroke-width='2'/%3E%3Crect x='4' y='22' width='24' height='5' rx='1' fill='%23c49258'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./styles.css?v=5" />
+    <link rel="stylesheet" href="./styles.css?v=6" />
   </head>
   <body>
     <header class="top">
@@ -42,6 +42,7 @@
       <div class="room" id="room" data-lamp="off">
         <div class="window is-open" id="window">
           <div class="pane" id="pane" data-phase="day" data-weather="clear">
+            <img class="view" id="view" alt="" src="./views/day.jpg" />
             <div class="sun" id="sun" hidden></div>
             <canvas class="moon" id="moon" width="160" height="160" hidden></canvas>
             <div class="stars" id="stars" aria-hidden="true"></div>
@@ -200,6 +201,6 @@
     </dialog>
 
     <noscript><p class="noscript">窗台需要在浏览器里运行脚本，才能看到天气和保存句子。</p></noscript>
-    <script type="module" src="./app.js?v=5"></script>
+    <script type="module" src="./app.js?v=6"></script>
   </body>
 </html>

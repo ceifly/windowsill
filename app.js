@@ -352,6 +352,15 @@ function drawMoon(canvas, phase) {
   context.restore();
 }
 
+export function paintingName(phase, kind) {
+  if (kind === "rain" || kind === "thunder") return "rain";
+  if (kind === "snow") return "snow";
+  if (kind === "fog") return "fog";
+  if (phase === "night") return "night";
+  if (phase === "dusk" || phase === "dawn") return "dusk";
+  return "day";
+}
+
 function buildWindows(svg) {
   const group = svg.querySelector(".wins");
   if (!group || group.childElementCount) return;
@@ -653,6 +662,12 @@ function init() {
     pane.style.setProperty("--ground", tint.ground);
     pane.style.setProperty("--hill", tint.hill);
     pane.style.setProperty("--tree", tint.tree);
+    const viewName = paintingName(phase, kind);
+    const viewEl = document.querySelector("#view");
+    if (viewEl) {
+      const nextSrc = `./views/${viewName}.jpg`;
+      if (!viewEl.getAttribute("src")?.endsWith(`${viewName}.jpg`)) viewEl.src = nextSrc;
+    }
     room.dataset.lamp = phase === "night" ? "on" : phase === "dusk" ? "dim" : "off";
 
     const arc = parts.previewTime || scene.sunrise == null

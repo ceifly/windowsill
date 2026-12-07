@@ -469,8 +469,8 @@ button {
 
 .curtain-left { left: 0; transform-origin: left center; }
 .curtain-right { right: 0; transform-origin: right center; }
-.window.is-open .curtain-left { transform: translateX(-97%); }
-.window.is-open .curtain-right { transform: translateX(97%); }
+.window.is-open .curtain-left { transform: translateX(-100%); }
+.window.is-open .curtain-right { transform: translateX(100%); }
 
 .sill {
   position: relative;
@@ -990,4 +990,141 @@ dialog input[type="search"] {
     animation: none !important;
     transition: none !important;
   }
+}
+
+body {
+  background: #e6eef1;
+  color: #243038;
+}
+
+.brand,
+.notice,
+.plant-status,
+.count,
+.paper label {
+  color: #243038;
+}
+
+.brand {
+  letter-spacing: 0.14em;
+  font-weight: 500;
+}
+
+.window {
+  height: min(62vh, 620px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pane {
+  inset: 0;
+  border-radius: 0;
+}
+
+.view {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.sun,
+.moon,
+.stars,
+.clouds,
+.skyline,
+.rain,
+.snow,
+.wash,
+.fog,
+.flash {
+  display: none !important;
+}
+
+.hud {
+  left: 18px;
+  top: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1d2a30;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.pane[data-phase="night"] .hud,
+.pane[data-phase="dusk"] .hud {
+  color: #f6f1e8;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  background: transparent;
+}
+
+.curtain {
+  background: rgba(18, 28, 34, 0.55);
+  box-shadow: none;
+}
+
+.sill,
+.room[data-lamp="on"] .sill,
+.room[data-lamp="dim"] .sill {
+  margin-top: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sill-actions {
+  border-top: 1px solid rgba(36, 48, 56, 0.18);
+}
+
+.city-btn,
+.icon-btn,
+.primary,
+.water,
+#locate,
+.texty,
+.ghost {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #243038;
+  box-shadow: none;
+  letter-spacing: 0.06em;
+}
+
+.primary,
+.water,
+#locate {
+  border-bottom: 1px solid #243038;
+  padding: 4px 0;
+}
+
+.water:disabled,
+.primary:disabled {
+  border-bottom-color: transparent;
+  color: #8a969c;
+  background: transparent;
+}
+
+.paper {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.paper textarea {
+  border-bottom: 1px solid rgba(36, 48, 56, 0.28);
+}
+
+.drawer,
+dialog {
+  background: #f4f7f8;
+  border-color: rgba(36, 48, 56, 0.2);
+}
+
+.slips li {
+  border-color: rgba(36, 48, 56, 0.15);
 }
