@@ -366,17 +366,28 @@ button {
   height: 50%;
 }
 
-.skyline .far rect {
-  fill: var(--bldg-far);
+.skyline .far path {
+  fill: url(#paint-far);
 }
 
-.skyline .near rect,
-.skyline .near circle {
-  fill: var(--bldg);
+.skyline .near path {
+  fill: url(#paint-near);
 }
 
 .skyline .hill {
-  fill: var(--hill);
+  fill: url(#paint-hill);
+}
+
+.skyline .shade {
+  fill: color-mix(in srgb, var(--bldg) 58%, #140e0a);
+}
+
+.skyline .far .shade {
+  fill: color-mix(in srgb, var(--bldg-far) 62%, #140e0a);
+}
+
+.skyline .hill {
+  fill: url(#paint-hill);
 }
 
 .skyline .ground {
@@ -645,15 +656,24 @@ button {
   height: 120px;
 }
 
-.stem {
+.stem,
+.vine {
   fill: none;
   stroke: #3f6d4e;
-  stroke-width: 3;
+  stroke-width: 4;
   stroke-linecap: round;
 }
 
-.plant.droop .stem {
+.plant.droop .stem,
+.plant.droop .vine {
   stroke: #8a8644;
+}
+
+.leaf,
+.sprout path {
+  stroke: rgba(32, 48, 28, 0.35);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
 }
 
 .leaf {
@@ -1165,4 +1185,217 @@ dialog input[type="search"] {
     animation: none !important;
     transition: none !important;
   }
+}
+
+body {
+  background:
+    radial-gradient(900px 480px at 50% 18%, rgba(255, 248, 236, 0.55), transparent 62%),
+    repeating-linear-gradient(90deg, rgba(90, 60, 30, 0.035) 0 1px, transparent 1px 5px),
+    #efe4d4;
+  color: #3a2c24;
+}
+
+.brand {
+  letter-spacing: 0.18em;
+  font-weight: 600;
+}
+
+.notice {
+  font-style: italic;
+}
+
+.window {
+  border-width: 22px;
+  border-color: #4e3424;
+  border-radius: 6px 6px 2px 2px;
+  background:
+    repeating-linear-gradient(95deg, rgba(255, 236, 210, 0.16) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, #8a5a3a, #3f291c);
+  box-shadow:
+    inset 0 0 0 5px #c48b5c,
+    inset 0 0 0 7px #3a2418,
+    0 26px 48px rgba(48, 26, 12, 0.28);
+}
+
+.pane {
+  background:
+    radial-gradient(90% 55% at 18% 0%, rgba(255, 255, 255, 0.2), transparent 46%),
+    radial-gradient(70% 45% at 82% 12%, rgba(40, 24, 16, 0.12), transparent 50%),
+    linear-gradient(to bottom, var(--sky-top), var(--sky-bottom) 74%);
+}
+
+.pane::before,
+.pane::after {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 230, 196, 0.28) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #d7a36a, #6a4128 42%, #3d281c);
+  box-shadow: 0 1px 0 rgba(255, 228, 190, 0.35);
+}
+
+.pane::before {
+  height: 8px;
+}
+
+.pane::after {
+  width: 8px;
+}
+
+.strokes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.strokes i {
+  position: absolute;
+  display: block;
+  border-radius: 46% 54% 42% 58%;
+  opacity: 0.55;
+  filter: blur(1px);
+}
+
+.strokes i:nth-child(1) {
+  width: 46%;
+  height: 18%;
+  left: -4%;
+  top: 8%;
+  background: #f4e2b0;
+  transform: rotate(-8deg);
+}
+
+.strokes i:nth-child(2) {
+  width: 38%;
+  height: 22%;
+  right: 4%;
+  top: 16%;
+  background: #7ea0c4;
+  transform: rotate(7deg);
+}
+
+.strokes i:nth-child(3) {
+  width: 55%;
+  height: 14%;
+  left: 18%;
+  top: 34%;
+  background: #f7f1e4;
+  transform: rotate(-3deg);
+}
+
+.strokes i:nth-child(4) {
+  width: 30%;
+  height: 26%;
+  left: 6%;
+  top: 42%;
+  background: #c9845a;
+  opacity: 0.28;
+  transform: rotate(12deg);
+}
+
+.strokes i:nth-child(5) {
+  width: 42%;
+  height: 16%;
+  right: -6%;
+  top: 48%;
+  background: #24405c;
+  opacity: 0.22;
+  transform: rotate(-6deg);
+}
+
+.strokes i:nth-child(6) {
+  width: 70%;
+  height: 12%;
+  left: 8%;
+  bottom: 18%;
+  background: #efe6d4;
+  opacity: 0.4;
+}
+
+.clouds i,
+.clouds i::before,
+.clouds i::after {
+  filter: blur(1.5px);
+}
+
+.skyline .near path.shade,
+.skyline .far path.shade {
+  fill: color-mix(in srgb, var(--bldg) 52%, #120c09);
+}
+
+.skyline .far path.shade {
+  fill: color-mix(in srgb, var(--bldg-far) 55%, #120c09);
+}
+
+.clouds,
+.sun,
+.strokes,
+.plant-art,
+.cat svg {
+  filter: url(#oil);
+}
+
+.skyline,
+.moon,
+.curtain {
+  filter: url(#oil-soft);
+}
+
+.curtain {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent 18%, rgba(255, 236, 214, 0.18) 32%, transparent 48%, rgba(0, 0, 0, 0.16) 70%, transparent),
+    linear-gradient(180deg, #c46d5c, #8d4038 58%, #6e322e);
+  box-shadow: inset 8px 0 0 rgba(255, 220, 190, 0.16), inset -10px 0 0 rgba(40, 10, 8, 0.18);
+  filter: url(#oil-soft);
+}
+
+.sill {
+  background:
+    linear-gradient(100deg, rgba(255, 244, 220, 0.35), transparent 28%, rgba(120, 70, 30, 0.08) 70%),
+    linear-gradient(180deg, #f0d2a4, #d7a56a 36%, #b7834e);
+  box-shadow:
+    inset 0 10px 16px rgba(120, 70, 30, 0.12),
+    0 18px 28px rgba(70, 36, 16, 0.16);
+}
+
+.paper {
+  background:
+    repeating-linear-gradient(90deg, rgba(180, 140, 90, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, transparent 16px, rgba(176, 64, 52, 0.55) 16px, rgba(176, 64, 52, 0.55) 17px, transparent 17px),
+    repeating-linear-gradient(to bottom, transparent 0 27px, rgba(176, 140, 100, 0.4) 27px 28px),
+    #fff8ee;
+  box-shadow: 3px 8px 0 rgba(120, 72, 36, 0.08), 0 14px 24px rgba(70, 36, 16, 0.14);
+}
+
+.primary,
+#locate,
+.water {
+  box-shadow: 0 3px 0 rgba(70, 28, 18, 0.25);
+}
+
+.room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>");
+}
+
+.room {
+  position: relative;
+}
+
+.hud {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 248, 236, 0.28);
+}
+
+.pane[data-phase="night"] .hud,
+.pane[data-phase="dusk"] .hud {
+  background: rgba(16, 18, 28, 0.28);
+  color: #f6efe4;
 }

@@ -14,6 +14,16 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <svg class="paint-defs" width="0" height="0" aria-hidden="true">
+      <filter id="oil" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04 0.12" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="oil-soft" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.03 0.09" numOctaves="2" seed="11" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="B" />
+      </filter>
+    </svg>
     <header class="top">
       <div class="brand-row">
         <h1 class="brand">窗台</h1>
@@ -46,31 +56,58 @@
             <canvas class="moon" id="moon" width="160" height="160" hidden></canvas>
             <div class="stars" id="stars" aria-hidden="true"></div>
             <div class="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="strokes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <svg class="skyline" id="skyline" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-              <path class="hill" d="M0 236 C 160 196 300 252 470 214 C 650 176 780 246 1000 206 V 360 H 0 Z" />
+              <defs>
+                <pattern id="paint-near" width="22" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)">
+                  <rect width="22" height="12" fill="var(--bldg)" />
+                  <rect y="1" width="22" height="4" fill="rgba(255,248,236,0.2)" />
+                  <rect y="7" width="22" height="3" fill="rgba(20,12,8,0.16)" />
+                </pattern>
+                <pattern id="paint-far" width="26" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">
+                  <rect width="26" height="14" fill="var(--bldg-far)" />
+                  <rect y="2" width="26" height="4" fill="rgba(255,248,236,0.22)" />
+                  <rect y="8" width="26" height="3" fill="rgba(20,12,8,0.12)" />
+                </pattern>
+                <pattern id="paint-hill" width="28" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+                  <rect width="28" height="16" fill="var(--hill)" />
+                  <rect y="3" width="28" height="5" fill="rgba(255,248,236,0.18)" />
+                </pattern>
+              </defs>
+              <path class="hill" d="M0 248 C 140 210 260 250 420 220 C 600 186 760 246 1000 214 V 360 H 0 Z" />
               <g class="far">
-                <rect x="24" y="168" width="84" height="172" />
-                <rect x="118" y="138" width="58" height="202" />
-                <rect x="392" y="176" width="100" height="164" />
-                <rect x="748" y="158" width="74" height="182" />
+                <path d="M18 186 h70 v154 h-70 z" />
+                <path class="shade" d="M78 186 h12 l8 154 h-20 z" />
+                <path d="M108 150 h48 v190 h-48 z" />
+                <path class="shade" d="M148 150 h10 l8 190 h-18 z" />
+                <path d="M380 196 h92 v144 h-92 z" />
+                <path d="M730 172 h64 v168 h-64 z" />
+                <path class="shade" d="M786 172 h12 l6 168 h-18 z" />
               </g>
               <g class="near">
-                <rect x="188" y="96" width="112" height="244" />
-                <rect x="184" y="86" width="26" height="14" />
-                <rect x="312" y="132" width="82" height="208" />
-                <rect x="516" y="70" width="90" height="270" />
-                <rect x="548" y="46" width="8" height="28" />
-                <circle cx="563" cy="40" r="12" />
-                <rect x="624" y="116" width="136" height="224" />
-                <rect x="858" y="102" width="98" height="238" />
+                <path d="M186 128 h36 v-22 h46 v-16 h28 v250 h-110 z" />
+                <path class="shade" d="M286 90 h14 l10 250 h-24 z" />
+                <path d="M308 146 h28 v-18 h36 v212 h-64 z" />
+                <path class="shade" d="M364 128 h12 l8 212 h-20 z" />
+                <path d="M508 78 h70 v262 h-70 z" />
+                <path class="shade" d="M570 78 h14 l8 262 h-22 z" />
+                <path d="M536 54 h10 v28 h-10 z" />
+                <path d="M528 46 h26 v12 h-26 z" />
+                <path d="M620 132 h40 v-20 h52 v-14 h42 v242 h-134 z" />
+                <path class="shade" d="M744 98 h16 l10 242 h-26 z" />
+                <path d="M852 118 h28 v-24 h48 v246 h-76 z" />
+                <path class="shade" d="M920 94 h14 l8 246 h-22 z" />
               </g>
               <g class="wins"></g>
               <g class="trees">
-                <ellipse class="tree" cx="156" cy="322" rx="26" ry="30" />
-                <ellipse class="tree" cx="478" cy="328" rx="20" ry="24" />
-                <ellipse class="tree" cx="812" cy="324" rx="28" ry="32" />
+                <ellipse class="tree" cx="150" cy="318" rx="18" ry="26" />
+                <ellipse class="tree" cx="164" cy="328" rx="22" ry="16" />
+                <ellipse class="tree" cx="470" cy="324" rx="16" ry="22" />
+                <ellipse class="tree" cx="486" cy="332" rx="20" ry="12" />
+                <ellipse class="tree" cx="804" cy="320" rx="20" ry="28" />
+                <ellipse class="tree" cx="822" cy="332" rx="24" ry="14" />
               </g>
-              <rect class="ground" x="0" y="338" width="1000" height="22" />
+              <rect class="ground" x="0" y="336" width="1000" height="24" />
             </svg>
             <div class="wash" aria-hidden="true"></div>
             <div class="fog" aria-hidden="true"></div>
@@ -92,29 +129,29 @@
             </div>
             <div class="plant-wrap">
               <div class="plant" id="plant">
-                <svg class="plant-art" viewBox="0 0 160 170" aria-hidden="true">
-                  <path class="stem" d="M80 152 C76 122 86 92 80 58" />
+                <svg class="plant-art" viewBox="0 0 160 180" aria-hidden="true">
+                  <path class="vine" d="M82 168 C80 142 74 128 86 112 C98 96 70 88 78 70 C84 56 96 50 90 36" />
                   <g class="foliage">
-                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(92 128) rotate(-64) scale(0.58)" />
-                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(66 118) rotate(62) scale(0.62)" />
-                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(98 104) rotate(-36) scale(0.66)" />
-                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(62 96) rotate(42) scale(0.64)" />
-                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(90 82) rotate(-24) scale(0.68)" />
-                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(64 72) rotate(30) scale(0.6)" />
-                    <path class="leaf" d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(80 58) rotate(-6) scale(0.64)" />
+                    <path class="leaf" d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(96 132) rotate(-28) scale(0.72)" />
+                    <path class="leaf" d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(62 122) rotate(36) scale(0.7)" />
+                    <path class="leaf" d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(104 104) rotate(-18) scale(0.78)" />
+                    <path class="leaf" d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(58 96) rotate(24) scale(0.74)" />
+                    <path class="leaf" d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(98 74) rotate(-8) scale(0.8)" />
+                    <path class="leaf" d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(66 64) rotate(16) scale(0.68)" />
+                    <path class="leaf" d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(86 46) rotate(-4) scale(0.62)" />
                   </g>
                   <g class="sprout">
-                    <path d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(68 92) rotate(50) scale(0.48)" fill="#4e7d5c" />
-                    <path d="M0 0C8-14 22-14 22 0C22 12 11 18 0 26C-11 18-22 12-22 0C-22-14-8-14 0 0Z" transform="translate(96 86) rotate(-42) scale(0.5)" fill="#3d6b4f" />
+                    <path d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(58 118) rotate(32) scale(0.78)" fill="#3f6d4e" />
+                    <path d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(102 108) rotate(-24) scale(0.86)" fill="#2f5a40" />
+                    <path d="M0 8C10-10 26-8 22 8C20 18 10 24 0 34C-10 24-20 18-22 8C-26-8-10-10 0 8Z" transform="translate(78 86) rotate(6) scale(0.55)" fill="#5d8f68" />
                   </g>
-                  <circle class="bud" cx="80" cy="54" r="5.5" />
                   <g class="blossom">
-                    <circle cx="80" cy="40" r="5" fill="#f7f4ee" />
-                    <circle cx="91" cy="48" r="5" fill="#f7f4ee" />
-                    <circle cx="87" cy="60" r="5" fill="#f4efe6" />
-                    <circle cx="73" cy="60" r="5" fill="#f4efe6" />
-                    <circle cx="69" cy="48" r="5" fill="#f7f4ee" />
-                    <circle cx="80" cy="50" r="3.4" fill="#e2b84a" />
+                    <circle cx="92" cy="30" r="5.5" fill="#f7f3ea" />
+                    <circle cx="104" cy="38" r="5.2" fill="#f4efe4" />
+                    <circle cx="98" cy="50" r="5" fill="#f7f3ea" />
+                    <circle cx="84" cy="48" r="5" fill="#f4efe4" />
+                    <circle cx="80" cy="36" r="5.2" fill="#f7f3ea" />
+                    <circle cx="92" cy="40" r="3.2" fill="#e2b84a" />
                   </g>
                 </svg>
                 <div class="pot"></div>
@@ -139,18 +176,19 @@
             </div>
 
             <button type="button" class="cat" id="cat" hidden aria-label="摸一摸猫">
-              <svg viewBox="0 0 140 100" aria-hidden="true">
-                <ellipse cx="78" cy="88" rx="36" ry="7" fill="rgba(60,32,18,0.15)" />
-                <path d="M112 66c18 6 22 18 8 24" fill="none" stroke="#3a2a22" stroke-width="4" stroke-linecap="round" />
-                <ellipse cx="80" cy="68" rx="34" ry="22" fill="#4a3428" />
-                <circle cx="52" cy="50" r="20" fill="#4a3428" />
-                <path d="M38 40 L42 18 L54 38" fill="#4a3428" />
-                <path d="M54 36 L64 16 L70 40" fill="#4a3428" />
-                <path d="M40 36 L43 24 L50 36" fill="#c48b78" />
-                <path d="M56 34 L63 22 L68 36" fill="#c48b78" />
-                <circle class="eye" cx="46" cy="50" r="2.3" fill="#f6edd8" />
-                <circle class="eye" cx="60" cy="49" r="2.3" fill="#f6edd8" />
-                <path d="M49 58 q5 4 10 0" fill="none" stroke="#f0d2c4" stroke-width="1.5" stroke-linecap="round" />
+              <svg viewBox="0 0 180 120" aria-hidden="true">
+                <ellipse cx="92" cy="108" rx="46" ry="7" fill="rgba(70,36,18,0.16)" />
+                <path d="M132 78c24 4 30 24 14 30" fill="none" stroke="#3d2c26" stroke-width="7" stroke-linecap="round" />
+                <path d="M58 86c8 16 40 20 62 8 16-8 22-2 28 8 2 4-6 12-18 12H70c-16 0-22-10-12-28z" fill="#4a342c" />
+                <path d="M78 78c10 8 28 10 40 2 4-2 2 8-8 12-14 6-32 4-42-4-4-4 2-12 10-10z" fill="#6b4b3e" />
+                <circle cx="62" cy="58" r="24" fill="#4a342c" />
+                <path d="M46 46 L50 22 L66 44Z" fill="#4a342c" />
+                <path d="M66 42 L78 18 L86 48Z" fill="#4a342c" />
+                <path d="M50 42 L53 28 L62 42Z" fill="#c48b78" />
+                <path d="M70 40 L78 26 L82 44Z" fill="#c48b78" />
+                <circle class="eye" cx="54" cy="58" r="2.4" fill="#f6edd8" />
+                <circle class="eye" cx="70" cy="56" r="2.4" fill="#f6edd8" />
+                <path d="M58 68c4 3 10 3 14 0" fill="none" stroke="#e7c2b4" stroke-width="1.4" stroke-linecap="round" />
               </svg>
             </button>
           </div>
