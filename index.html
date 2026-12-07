@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e7d7c3'/%3E%3Crect x='6' y='5' width='20' height='16' fill='%238ec5e8' stroke='%238b5a34' stroke-width='2'/%3E%3Cpath d='M16 5v16M6 13h20' stroke='%238b5a34' stroke-width='2'/%3E%3Crect x='4' y='22' width='24' height='5' rx='1' fill='%23c49258'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=5" />
   </head>
   <body>
     <header class="top">
@@ -47,39 +47,47 @@
             <div class="stars" id="stars" aria-hidden="true"></div>
             <div class="clouds" aria-hidden="true"><i></i><i></i><i></i></div>
             <svg class="skyline" id="skyline" viewBox="0 0 1000 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-              <path class="hill" d="M0 252 C 180 214 340 246 520 208 C 700 236 860 196 1000 226 V 360 H 0 Z" />
+              <path class="hill far-hill" d="M0 230 C 160 180 280 220 460 170 C 640 210 800 150 1000 190 V 360 H 0 Z" />
+              <path class="hill" d="M0 268 C 220 230 380 270 560 230 C 760 270 880 240 1000 260 V 360 H 0 Z" />
               <g class="far">
-                <path d="M24 196 h46 v140 h-46 z" />
-                <path class="roof" d="M40 196 L47 156 L54 196 Z" />
-                <path d="M96 176 h36 v160 h-36 z" />
-                <path class="roof" d="M108 176 L114 142 L120 176 Z" />
-                <path d="M360 188 h70 v148 h-70 z" />
-                <path d="M720 180 h58 v156 h-58 z" />
-                <path class="roof" d="M740 180 L749 146 L758 180 Z" />
+                <path d="M40 200 h28 v130 h-28 z" />
+                <path class="roof" d="M48 200 L54 150 L60 200 Z" />
+                <path d="M120 186 h22 v144 h-22 z" />
+                <path class="roof" d="M126 186 L131 146 L136 186 Z" />
+                <path d="M860 192 h24 v138 h-24 z" />
+                <path class="roof" d="M866 192 L872 158 L878 192 Z" />
               </g>
               <g class="near">
-                <path d="M188 128 h108 v212 h-108 z" />
-                <path class="roof" d="M188 128 h18 v-14 h18 v-14 h18 v-14 h18 v14 h18 v14 h18 v14 z" />
-                <path d="M312 156 h86 v184 h-86 z" />
-                <path class="roof" d="M306 156 L355 96 L404 156 Z" />
-                <path d="M516 110 h92 v230 h-92 z" />
-                <path class="roof" d="M548 110 L562 28 L576 110 Z" />
-                <path class="cross" d="M560 24 h4 v14 h7 v4 h-7 v7 h-4 v-7 h-7 v-4 h7 z" />
-                <path d="M628 158 h150 v182 h-150 z" />
-                <path d="M628 158 h12 v-16 h18 v16 h12 v-16 h18 v16 h12 v-16 h18 v16 h12 v-16 h18 v16 h18 v-16 z" />
-                <path class="roof" d="M622 142 h162 v16 h-162 z" />
-                <path d="M854 124 h96 v216 h-96 z" />
-                <path class="roof" d="M848 124 h108 l-18 -36 h-72 z" />
+                <path class="wall" d="M0 292 h1000 v28 H0 z" />
+                <path class="cren" d="M8 292 h18 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h16 v-16 h14 v16 h20 v16 H8 z" />
+                <path d="M70 168 h64 v152 h-64 z" />
+                <path class="roof" d="M64 168 h76 l-10 -28 h-56 z" />
+                <path class="roof" d="M90 140 L102 78 L114 140 Z" />
+                <path d="M210 150 h78 v170 h-78 z" />
+                <path class="roof" d="M204 150 L249 92 L294 150 Z" />
+                <path d="M360 132 h70 v188 h-70 z" />
+                <path class="roof" d="M382 132 L395 48 L408 132 Z" />
+                <path class="cross" d="M393 44 h4 v16 h8 v4 h-8 v8 h-4 v-8 h-8 v-4 h8 z" />
+                <path d="M470 176 h150 v144 h-150 z" />
+                <path class="roof" d="M464 176 h162 l-14 -26 h-134 z" />
+                <path d="M470 176 h14 v-18 h16 v18 h14 v-18 h16 v18 h14 v-18 h16 v18 h14 v-18 h16 v18 h14 v-18 z" />
+                <path d="M680 146 h72 v174 h-72 z" />
+                <path class="roof" d="M674 146 L716 86 L758 146 Z" />
+                <path d="M820 160 h86 v160 h-86 z" />
+                <path class="roof" d="M814 160 h98 l-12 -30 h-74 z" />
+                <path class="roof" d="M848 130 L863 70 L878 130 Z" />
+                <path class="gate" d="M500 250 h36 v70 h-36 z" />
               </g>
               <g class="wins"></g>
               <g class="trees">
-                <circle class="tree" cx="156" cy="318" r="16" />
-                <circle class="tree" cx="174" cy="326" r="11" />
-                <circle class="tree" cx="468" cy="322" r="14" />
-                <circle class="tree" cx="808" cy="320" r="16" />
-                <circle class="tree" cx="826" cy="328" r="10" />
+                <circle class="tree" cx="30" cy="300" r="18" />
+                <circle class="tree" cx="168" cy="304" r="14" />
+                <circle class="tree" cx="330" cy="308" r="12" />
+                <circle class="tree" cx="640" cy="306" r="16" />
+                <circle class="tree" cx="790" cy="308" r="13" />
+                <circle class="tree" cx="970" cy="300" r="18" />
               </g>
-              <rect class="ground" x="0" y="334" width="1000" height="26" />
+              <rect class="ground" x="0" y="328" width="1000" height="32" />
             </svg>
             <div class="wash" aria-hidden="true"></div>
             <div class="fog" aria-hidden="true"></div>
@@ -192,6 +200,6 @@
     </dialog>
 
     <noscript><p class="noscript">窗台需要在浏览器里运行脚本，才能看到天气和保存句子。</p></noscript>
-    <script type="module" src="./app.js"></script>
+    <script type="module" src="./app.js?v=5"></script>
   </body>
 </html>

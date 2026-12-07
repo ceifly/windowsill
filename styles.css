@@ -17,8 +17,8 @@ body {
   color: #163044;
   font-family: "Noto Serif SC", "Songti SC", serif;
   background:
-    radial-gradient(980px 520px at 50% -8%, #ffffff 0%, transparent 58%),
-    linear-gradient(180deg, #f7fbfc 0%, #d7ebf1 48%, #e7f4f2 100%);
+    radial-gradient(900px 480px at 50% -10%, #ffffff 0%, transparent 55%),
+    linear-gradient(180deg, #b7e7f2 0%, #8fd4e6 42%, #d7f6ef 100%);
 }
 
 button,
@@ -92,11 +92,12 @@ button {
 #locate,
 .texty,
 .ghost {
-  border: 1px solid #c6a15a;
+  border: 2px solid #e8c56b;
   border-radius: 0;
-  background: rgba(255, 255, 255, 0.72);
-  color: #1a3d52;
-  box-shadow: none;
+  background: #163e5c;
+  color: #f8e7b0;
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 210, 0.35);
+  letter-spacing: 0.08em;
 }
 
 .city-btn,
@@ -125,15 +126,11 @@ button {
 #locate:hover,
 .water:hover,
 .city-btn:hover,
-.texty:hover {
-  background: #f7fbfc;
-  color: #1a3d52;
-}
-
-.primary:hover,
-#locate:hover {
-  background: #245e7a;
-  color: #fff;
+.texty:hover,
+.icon-btn:hover,
+.ghost:hover {
+  background: #1f5678;
+  color: #fff6d4;
 }
 
 .water:disabled,
@@ -183,14 +180,14 @@ button {
   position: relative;
   height: min(56vh, 540px);
   min-height: 320px;
-  border: 12px solid #f7fbfc;
+  border: 14px solid #f3d78a;
   border-radius: 2px;
-  background: #e7f1f4;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #ffe9a8, #c9963a 42%, #8d6424);
   box-shadow:
-    inset 0 0 0 1px #c6a15a,
-    inset 0 0 0 7px #f7fbfc,
-    0 0 0 1px #9a7340,
-    0 22px 40px rgba(22, 58, 78, 0.12);
+    inset 0 0 0 3px #fff6d0,
+    inset 0 0 0 6px #a9782e,
+    0 22px 40px rgba(22, 58, 78, 0.16);
   overflow: hidden;
 }
 
@@ -203,8 +200,9 @@ button {
   --hill: #b7d0a4;
   --tree: #2f6a46;
   position: absolute;
-  inset: 0;
+  inset: 22px 22px 0;
   overflow: hidden;
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
   background:
     radial-gradient(80% 50% at 70% 8%, rgba(255, 255, 255, 0.35), transparent 46%),
     linear-gradient(to bottom, var(--sky-top), var(--sky-bottom) 72%);
@@ -212,27 +210,7 @@ button {
 
 .pane::before,
 .pane::after {
-  content: "";
-  position: absolute;
-  z-index: 6;
-  pointer-events: none;
-  background: linear-gradient(#f7fbfc, #f7fbfc) padding-box, linear-gradient(#c6a15a, #c6a15a) border-box;
-  border: 1px solid transparent;
-}
-
-.pane::before {
-  left: 10%;
-  right: 10%;
-  top: 34%;
-  height: 5px;
-}
-
-.pane::after {
-  top: 8%;
-  bottom: 10%;
-  left: 50%;
-  width: 5px;
-  transform: translateX(-50%);
+  content: none;
 }
 
 .sun {
@@ -341,8 +319,12 @@ button {
 .skyline .far path { fill: var(--bldg-far); }
 .skyline .near path { fill: var(--bldg); }
 .skyline .hill { fill: var(--hill); }
+.skyline .far-hill { fill: color-mix(in srgb, var(--hill) 70%, white); }
 .skyline .ground { fill: var(--ground); }
 .skyline .tree { fill: var(--tree); }
+.skyline .wall,
+.skyline .cren { fill: color-mix(in srgb, var(--bldg) 82%, #6d5a48); }
+.skyline .gate { fill: #1a3d52; }
 
 .skyline .near path.roof,
 .skyline .far path.roof {
@@ -452,8 +434,8 @@ button {
 .hud {
   position: absolute;
   z-index: 5;
-  left: 11%;
-  top: 14px;
+  left: 18%;
+  top: 22%;
   margin: 0;
   padding: 2px 8px;
   border: 1px solid rgba(198, 161, 90, 0.8);
@@ -472,47 +454,41 @@ button {
 
 .curtain {
   position: absolute;
-  top: 0;
+  top: 22px;
   bottom: 0;
   z-index: 7;
-  width: 44%;
+  width: 42%;
   padding: 0;
   border: 0;
   transition: transform 0.55s ease;
   background:
-    linear-gradient(90deg, rgba(26, 61, 82, 0.06), transparent 18%, rgba(198, 161, 90, 0.35) 19%, transparent 20.2%, transparent 80%, rgba(198, 161, 90, 0.35) 81%, transparent 82%),
-    linear-gradient(180deg, #f7fbfc, #e3eef2);
-  box-shadow: inset 0 0 0 1px rgba(198, 161, 90, 0.45);
+    linear-gradient(90deg, #e8c56b 0 3px, transparent 3px),
+    linear-gradient(180deg, #1d4e73, #163e5c);
+  box-shadow: inset 0 0 0 1px #e8c56b;
 }
 
 .curtain-left { left: 0; transform-origin: left center; }
 .curtain-right { right: 0; transform-origin: right center; }
-.window.is-open .curtain-left { transform: translateX(-93%); }
-.window.is-open .curtain-right { transform: translateX(93%); }
+.window.is-open .curtain-left { transform: translateX(-97%); }
+.window.is-open .curtain-right { transform: translateX(97%); }
 
 .sill {
   position: relative;
   z-index: 2;
-  margin-top: -8px;
+  margin-top: 0;
   padding: 18px 18px 12px;
   background:
-    linear-gradient(#c6a15a, #c6a15a) 0 0 / 100% 1px no-repeat,
-    linear-gradient(180deg, #f7fbfc, #e7f1f4 40%, #d5e4ea);
-  box-shadow: 0 16px 28px rgba(22, 58, 78, 0.08);
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, #9fd7ea, #7ec8df);
+  box-shadow: inset 0 8px 0 #f3d78a;
 }
 
-.room[data-lamp="on"] .sill {
-  background:
-    radial-gradient(240px 80px at 8% 0%, rgba(240, 194, 77, 0.45), transparent 70%),
-    linear-gradient(#c6a15a, #c6a15a) 0 0 / 100% 1px no-repeat,
-    linear-gradient(180deg, #f7fbfc, #e7f1f4);
-}
-
+.room[data-lamp="on"] .sill,
 .room[data-lamp="dim"] .sill {
   background:
-    radial-gradient(200px 70px at 8% 0%, rgba(240, 194, 77, 0.22), transparent 70%),
-    linear-gradient(#c6a15a, #c6a15a) 0 0 / 100% 1px no-repeat,
-    linear-gradient(180deg, #f7fbfc, #e7f1f4);
+    radial-gradient(240px 80px at 8% 0%, rgba(240, 194, 77, 0.55), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.28) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, #9fd7ea, #7ec8df);
 }
 
 .sill-row {
@@ -786,7 +762,7 @@ button {
   justify-content: space-between;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid rgba(198, 161, 90, 0.55);
+  border-top: 2px solid #e8c56b;
 }
 
 .texty,
