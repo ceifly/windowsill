@@ -170,10 +170,6 @@ button:disabled {
   outline-offset: 3px;
 }
 
-body[data-phase="night"] .top :focus-visible {
-  outline-color: var(--gold);
-}
-
 .sr {
   position: absolute;
   width: 1px;
@@ -277,12 +273,6 @@ body[data-phase="night"] .top :focus-visible {
   transform: translateY(-1px);
 }
 
-body[data-phase="night"] .preview-flag {
-  border-color: rgba(235, 138, 114, 0.45);
-  background: rgba(235, 138, 114, 0.14);
-  color: #f4a490;
-}
-
 .notice {
   position: relative;
   margin: 0;
@@ -359,11 +349,6 @@ body[data-phase="night"] .preview-flag {
     0 1px 2px rgba(34, 28, 18, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
   transform: translateY(-1.5px);
-}
-
-body[data-phase="night"] .top .paint:hover:not(:disabled) {
-  color: #fff6e2;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 245, 224, 0.14);
 }
 
 .paint:active:not(:disabled) {
@@ -1447,27 +1432,6 @@ body[data-phase="night"] .sill {
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-.plant-cap {
-  display: none;
-}
-
-.plant-cap img {
-  position: absolute;
-  left: -142.9%;
-  top: -90.5%;
-  width: 476.2%;
-  height: 476.2%;
-  max-width: none;
-}
-
-.plant[data-look="droop"] .plant-cap {
-  display: none;
-}
-
-.plant.flower .plant-cap {
-  opacity: 0;
 }
 
 .plant.droop {
@@ -3017,12 +2981,6 @@ body.is-focus .window {
     font-size: 22px;
   }
 
-  .brand-seal {
-    width: 21px;
-    height: 24px;
-    font-size: 12px;
-  }
-
   .brand-note {
     max-width: 145px;
     overflow: hidden;
@@ -3076,12 +3034,11 @@ body.is-focus .window {
   }
 
   .still-life::before {
-    right: 2px;
     width: 88px;
   }
 
   .cat {
-    right: -6px;
+    bottom: 54px;
     width: 92px;
     height: 92px;
   }
@@ -3146,6 +3103,21 @@ body.is-focus .window {
     padding-top: 5px;
     padding-bottom: 6px;
   }
+}
+
+/* Pause decorative animations when curtains are closed or tab is hidden */
+.window:not(.is-open) .rain i,
+.window:not(.is-open) .snow i,
+.window:not(.is-open) .stars i,
+.window:not(.is-open) .fog::before,
+.window:not(.is-open) .fog::after,
+body.is-hidden .rain i,
+body.is-hidden .snow i,
+body.is-hidden .stars i,
+body.is-hidden .fog::before,
+body.is-hidden .fog::after,
+body.is-hidden .cup-steam {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

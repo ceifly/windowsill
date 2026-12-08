@@ -301,11 +301,14 @@ export function formatNoteDate(dateKey, todayKey) {
   return `${month}月${day}日`;
 }
 
-export function cityDateParts(timeZone, date = new Date()) {
+const dateFormatterCache = new Map();
+
+function getDateFormatter(timeZone) {
   let zone = timeZone || "Asia/Shanghai";
-  let format;
+  let cached = dateFormatterCache.get(zone);
+  if (cached) return cached;
   try {
-    format = new Intl.DateTimeFormat("en-US", {
+    const format = new Intl.DateTimeFormat("en-US", {
       timeZone: zone,
       year: "numeric",
       month: "2-digit",
@@ -314,18 +317,33 @@ export function cityDateParts(timeZone, date = new Date()) {
       minute: "2-digit",
       hourCycle: "h23",
     });
+    cached = { zone, format };
+    dateFormatterCache.set(zone, cached);
+    return cached;
   } catch {
     zone = "Asia/Shanghai";
-    format = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    });
+    cached = dateFormatterCache.get(zone);
+    if (!cached) {
+      cached = {
+        zone,
+        format: new Intl.DateTimeFormat("en-US", {
+          timeZone: zone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        }),
+      };
+      dateFormatterCache.set(zone, cached);
+    }
+    return cached;
   }
+}
+
+export function cityDateParts(timeZone, date = new Date()) {
+  const { zone, format } = getDateFormatter(timeZone);
   const parts = Object.fromEntries(
     format
       .formatToParts(date)
@@ -531,15 +549,18 @@ function init() {
   const override = {
     phase: "auto",
     code: "auto",
-    cat: false,
   };
-  const audio = { ctx: null, master: null, beds: {}, birdTimer: 0 };
+  const audio = { ctx: null, master: null, beds: {}, birdTimer: 0, suspendTimer: 0 };
   const noise = {};
   let searchToken = 0;
   let searchTimer = 0;
+  let searchAbort = null;
   let weatherToken = 0;
+  let weatherAbort = null;
+  let paintingToken = 0;
   let flashTimer = 0;
   let toastTimer = 0;
+  let toastHideTimer = 0;
   let cupWarmUntil = 0;
   let cupTimer = 0;
   let shownPainting = "day";
@@ -636,6 +657,7 @@ function init() {
   const previewFlag = $("#preview-flag");
 
   makeStars();
+  pane.dataset.painting = shownPainting;
   drawer.inert = true;
   if (state.draft) note.value = state.draft;
   volumeSlider.value = String(state.volume);
@@ -649,14 +671,32 @@ function init() {
   renderCityLists();
   loadWeather(true);
 
+  if (state.sound) {
+    const unlockAudio = (event) => {
+      window.removeEventListener("pointerdown", unlockAudio, true);
+      window.removeEventListener("keydown", unlockAudio, true);
+      if (event.target && soundButton.contains(event.target)) return;
+      if (state.sound && !audio.ctx) syncAmbient(true);
+    };
+    window.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
+    window.addEventListener("keydown", unlockAudio, { capture: true, passive: true });
+  }
+
   setInterval(renderScene, 30000);
   setInterval(() => {
-    if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
+    if (document.visibilityState === "visible" && Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
   }, 60000);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible") return;
+    const hidden = document.visibilityState !== "visible";
+    document.body.classList.toggle("is-hidden", hidden);
+    if (hidden) {
+      window.clearTimeout(flashTimer);
+      window.clearTimeout(audio.birdTimer);
+      return;
+    }
     renderScene();
     scheduleFlash(true);
+    scheduleBirds();
     if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
   });
 
@@ -828,6 +868,9 @@ function init() {
   cityButton.addEventListener("click", openCity);
   cityClose.addEventListener("click", () => dialog.close());
   cityX.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
   cityInput.addEventListener("input", () => {
     window.clearTimeout(searchTimer);
     const query = cityInput.value.trim();
@@ -926,12 +969,13 @@ function init() {
     live.textContent = text;
     if (quiet || !text) return;
     window.clearTimeout(toastTimer);
+    window.clearTimeout(toastHideTimer);
     toast.textContent = text;
     toast.hidden = false;
     requestAnimationFrame(() => toast.classList.add("is-visible"));
     toastTimer = window.setTimeout(() => {
       toast.classList.remove("is-visible");
-      toastTimer = window.setTimeout(() => {
+      toastHideTimer = window.setTimeout(() => {
         toast.hidden = true;
       }, 240);
     }, 2400);
@@ -961,6 +1005,21 @@ function init() {
   function resetOverrides() {
     override.phase = "auto";
     override.code = "auto";
+    if (preview.active) {
+      preview.active = false;
+      preview.hour = null;
+      preview.minute = 0;
+      preview.code = null;
+      preview.moon = null;
+      preview.cat = false;
+      try {
+        const url = new URL(location.href);
+        ["hour", "minute", "code", "moon", "cat"].forEach((k) => url.searchParams.delete(k));
+        history.replaceState(null, "", url.pathname + url.search + url.hash);
+      } catch {
+        /* ignore history errors */
+      }
+    }
     syncSceneControls();
     renderScene();
     say("已恢复此刻实时窗景");
@@ -1073,7 +1132,8 @@ function init() {
       lastKind = kind;
       scheduleFlash(true);
     }
-    cup.dataset.steam = "on";
+    const isMorning = phase === "dawn" || (phase === "day" && parts.hour < 10);
+    cup.dataset.steam = isMorning || Date.now() < cupWarmUntil ? "on" : "off";
     cat.hidden = !(state.showCat || preview.cat);
     setText(notice, `今日留意：${dailyNotice(parts.key)}`);
     renderPlaque(parts, kind);
@@ -1087,22 +1147,31 @@ function init() {
   function showPainting(name) {
     if (name === shownPainting) return;
     shownPainting = name;
+    const token = ++paintingToken;
     const next = views[1 - viewIndex];
     const current = views[viewIndex];
     const src = asset(`./views/${name}.jpg`);
     const swap = () => {
+      if (token !== paintingToken) return;
       next.classList.add("is-shown");
       current.classList.remove("is-shown");
       pane.dataset.painting = name;
       viewIndex = 1 - viewIndex;
     };
-    if (next.getAttribute("src") === src) {
-      swap();
+    const ready = () => {
+      if (typeof next.decode === "function") {
+        next.decode().then(swap, swap);
+      } else {
+        swap();
+      }
+    };
+    if (next.getAttribute("src") === src && next.complete && next.naturalWidth > 0) {
+      ready();
       return;
     }
     next.onload = () => {
       next.onload = null;
-      swap();
+      ready();
     };
     next.onerror = () => {
       next.onerror = null;
@@ -1531,10 +1600,24 @@ function init() {
     scene.stale = true;
   }
 
+  async function fetchJson(url, controller, timeoutMs = 10000) {
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(String(response.status));
+      return await response.json();
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
   async function loadWeather(force = false) {
     const city = state.city;
     const key = cityKey(city);
     if (!force && scene.key === key && scene.updated && Date.now() - scene.updated < 9 * 60 * 1000) return;
+    if (weatherAbort) weatherAbort.abort();
+    const controller = new AbortController();
+    weatherAbort = controller;
     const token = ++weatherToken;
     const url = new URL("https://api.open-meteo.com/v1/forecast");
     url.searchParams.set("latitude", String(city.latitude));
@@ -1545,9 +1628,7 @@ function init() {
     url.searchParams.set("forecast_days", String(DAYS_AHEAD));
     url.searchParams.set("timezone", "auto");
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
+      const data = await fetchJson(url, controller);
       if (token !== weatherToken) return;
       if (data.timezone && data.timezone !== state.city.timezone) {
         state.city = { ...state.city, timezone: data.timezone };
@@ -1745,15 +1826,16 @@ function init() {
   }
 
   async function searchCities(query) {
+    if (searchAbort) searchAbort.abort();
+    const controller = new AbortController();
+    searchAbort = controller;
     const token = ++searchToken;
     const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
     url.searchParams.set("name", query);
     url.searchParams.set("count", "6");
     url.searchParams.set("language", "zh");
     try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
+      const data = await fetchJson(url, controller, 8000);
       if (token !== searchToken) return;
       const cities = data.results || [];
       cityResults.replaceChildren();
@@ -1947,8 +2029,14 @@ function init() {
 
   function syncAmbient(fromGesture) {
     window.clearTimeout(audio.birdTimer);
+    window.clearTimeout(audio.suspendTimer);
     if (!state.sound) {
-      if (audio.ctx) audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.4);
+      if (audio.ctx) {
+        audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.35);
+        audio.suspendTimer = window.setTimeout(() => {
+          if (!state.sound && audio.ctx && audio.ctx.state === "running") audio.ctx.suspend();
+        }, 1400);
+      }
       return;
     }
     if (!audio.ctx && !fromGesture) return;
@@ -2048,7 +2136,7 @@ function init() {
     amp.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.42);
     low.connect(amp);
     mid.connect(amp);
-    amp.connect(context.destination);
+    amp.connect(audio.master || context.destination);
     low.start();
     mid.start();
     low.stop(context.currentTime + 0.45);
