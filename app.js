@@ -699,6 +699,9 @@ function init() {
     scheduleBirds();
     if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
   });
+  window.addEventListener("online", () => {
+    if (scene.failed || scene.stale) loadWeather(true);
+  });
 
   soundButton.addEventListener("click", toggleSound);
   focusButton.addEventListener("click", () => setFocus(!document.body.classList.contains("is-focus")));
@@ -755,6 +758,7 @@ function init() {
     updateCount();
   });
   note.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       event.preventDefault();
       form.requestSubmit();
@@ -890,6 +894,7 @@ function init() {
     cityInput.focus();
   });
   cityInput.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
     if (event.key === "Enter") {
       event.preventDefault();
       const first = cityResults.querySelector("button");
@@ -915,6 +920,7 @@ function init() {
   locateButton.addEventListener("click", locate);
 
   document.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
     if (event.key === "Escape") {
       if (dialog.open) return;
       if (!scenePopover.hidden) {
@@ -1349,7 +1355,8 @@ function init() {
     const today = realParts().key;
     const lines = [...state.notes].reverse().map((item) => {
       const temp = item.temp == null || Number.isNaN(Number(item.temp)) ? "" : ` ${Math.round(Number(item.temp))}°`;
-      const head = [item.date, item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join("  ");
+      const star = item.starred ? "★" : "";
+      const head = [star, item.date, item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join("  ");
       return `${head}\n${item.text}`;
     });
     const blob = new Blob([`窗台 · 飞出去的句子\n\n${lines.join("\n\n")}\n`], { type: "text/plain;charset=utf-8" });
@@ -1379,6 +1386,7 @@ function init() {
     if (open && tab) setTab(tab, false);
     if (open === drawer.classList.contains("open")) return;
     drawer.classList.toggle("open", open);
+    document.body.classList.toggle("drawer-open", open);
     drawer.setAttribute("aria-hidden", open ? "false" : "true");
     drawerButton.setAttribute("aria-expanded", open ? "true" : "false");
     drawer.inert = !open;
@@ -1405,7 +1413,7 @@ function init() {
   }
 
   function updateCount() {
-    const len = note.value.trim().length;
+    const len = note.value.length;
     setText(count, `${len}/80`);
     count.classList.toggle("is-near", len >= 65 && len < 80);
     count.classList.toggle("is-full", len >= 80);
@@ -1429,6 +1437,7 @@ function init() {
     focusButton.setAttribute("aria-pressed", on ? "true" : "false");
     focusExit.hidden = !on;
     if (on) {
+      setScenePopover(false);
       setDrawer(false);
       focusExit.focus();
       say("只看窗外，按 Esc 回到窗台");
@@ -1627,6 +1636,7 @@ function init() {
     url.searchParams.set("daily", "sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
     url.searchParams.set("forecast_days", String(DAYS_AHEAD));
     url.searchParams.set("timezone", "auto");
+    wxRetry.disabled = true;
     try {
       const data = await fetchJson(url, controller);
       if (token !== weatherToken) return;
@@ -1649,6 +1659,8 @@ function init() {
       }
       if (scene.code == null) scene.code = 1;
       scene.failed = true;
+    } finally {
+      if (token === weatherToken) wxRetry.disabled = false;
     }
     renderScene();
     renderWeatherPanel();
@@ -1725,7 +1737,9 @@ function init() {
     const right = 30;
     const top = 72;
     const bottom = 134;
-    const temps = hours.map((hour) => hour.temp ?? 0);
+    const validTemps = hours.map((hour) => hour.temp).filter((t) => t != null);
+    const fallbackTemp = validTemps.length ? validTemps.reduce((a, b) => a + b, 0) / validTemps.length : 0;
+    const temps = hours.map((hour) => hour.temp ?? fallbackTemp);
     const min = Math.min(...temps);
     const max = Math.max(...temps);
     const span = Math.max(2, max - min);
@@ -1772,8 +1786,10 @@ function init() {
       wxDaily.replaceChildren(empty);
       return;
     }
-    const low = Math.min(...days.map((day) => day.min ?? 0));
-    const high = Math.max(...days.map((day) => day.max ?? 0));
+    const mins = days.map((day) => day.min).filter((v) => v != null);
+    const maxs = days.map((day) => day.max).filter((v) => v != null);
+    const low = mins.length ? Math.min(...mins) : 0;
+    const high = maxs.length ? Math.max(...maxs) : low + 1;
     const range = Math.max(1, high - low);
     wxDaily.replaceChildren(
       ...days.map((day) => {
@@ -1922,7 +1938,7 @@ function init() {
           url.searchParams.set("latitude", String(latitude));
           url.searchParams.set("longitude", String(longitude));
           url.searchParams.set("localityLanguage", "zh");
-          const data = await (await fetch(url)).json();
+          const data = await fetchJson(url, new AbortController(), 6000);
           const raw = data.city || data.locality || data.principalSubdivision || "我的位置";
           chooseCity({
             name: String(raw).replace(/市$/, "") || "我的位置",

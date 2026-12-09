@@ -2465,12 +2465,17 @@ dialog h2 {
 }
 
 /* City Dialog */
+body.drawer-open {
+  overflow: hidden;
+}
+
 dialog {
   width: min(480px, calc(100% - 32px));
   max-height: calc(100svh - 40px);
   margin: auto;
   padding: 26px;
   overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid rgba(111, 88, 53, 0.28);
   border-radius: 18px;
   color: var(--ink);

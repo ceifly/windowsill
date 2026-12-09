@@ -64,5 +64,5 @@ python3 -m http.server 8765
 ## 文件
 
 - `index.html`、`styles.css`、`app.js`：页面本体。
-- `views/`：窗外画作（`day` `dusk` `night` `fog` `rain` `snow`）、窗台静物（植物、猫、杯子，背景已抠净）和笔触、墙面纹理。
+- `views/`：窗外画作（`day` `dusk` `night` `fog` `rain` `snow`）、窗台静物（植物、猫、杯子，背景已抠净）和画框笔触纹理。
 - `.github/workflows/pages.yml`：推送到 `main` 后发布到 GitHub Pages。
