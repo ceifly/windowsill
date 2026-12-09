@@ -28,14 +28,14 @@ jobs:
       - name: Collect site
         run: |
           mkdir -p _site
-          cp -a index.html styles.css app.js .nojekyll views _site/
+          cp -a index.html styles.css app.js sw.js manifest.webmanifest .nojekyll src views _site/
           python3 - << 'PY'
           import json, os
           from pathlib import Path
           sha = os.environ["GITHUB_SHA"]
           root = Path("_site")
           (root / "version.json").write_text(json.dumps({"build": sha}) + "\n", encoding="utf-8")
-          for name in ("index.html", "styles.css", "app.js"):
+          for name in ("index.html", "styles.css", "app.js", "sw.js"):
               path = root / name
               path.write_text(path.read_text(encoding="utf-8").replace("__BUILD_ID__", sha), encoding="utf-8")
           PY

@@ -1,448 +1,52 @@
-const STORAGE_KEY = "windowsill-v1";
-const WEATHER_KEY = "windowsill-weather-v1";
-const NOTE_LIMIT = 60;
-const HOURS_AHEAD = 12;
-const DAYS_AHEAD = 5;
-const SVG_NS = "http://www.w3.org/2000/svg";
-const MOON = { x: 833, y: 102, r: 17 };
-const GROW = [0.18, 0.225, 0.283, 0.356, 0.447, 0.562, 0.707, 1];
+import {
+  DAYS_AHEAD,
+  GROW,
+  MOON,
+  NOTE_LIMIT,
+  PLANE_SVG,
+  QUICK_CITIES,
+  SHANGHAI,
+  STORAGE_KEY,
+  SVG_NS,
+} from "./src/constants.js";
+import {
+  cityDateParts,
+  cityLabel,
+  clockMinutes,
+  dailyNotice,
+  daylightProgress,
+  formatNoteDate,
+  hourLabel,
+  moonIllumination,
+  moonPhase,
+  moonPhaseName,
+  moonShadowShift,
+  noteStats,
+  num,
+  paintingName,
+  paintingTitle,
+  phaseFromClock,
+  phaseFromSun,
+  plantView,
+  sliceHours,
+  sunArc,
+  waterPlant,
+  weatherKind,
+  weatherLabel,
+  weekdayLabel,
+  windDirection,
+  windLevel,
+} from "./src/utils.js";
+import { createAmbientAudio } from "./src/audio.js";
+import {
+  fetchForecast,
+  readWeatherCache,
+  reverseGeocode,
+  searchCitiesApi,
+  writeWeatherCache,
+} from "./src/weather.js";
 
-const SHANGHAI = {
-  name: "上海",
-  admin1: "上海市",
-  country: "中国",
-  latitude: 31.22222,
-  longitude: 121.45806,
-  timezone: "Asia/Shanghai",
-};
-
-const QUICK_CITIES = [
-  { name: "上海", admin1: "上海市", country: "中国", latitude: 31.22222, longitude: 121.45806, timezone: "Asia/Shanghai" },
-  { name: "北京", admin1: "北京市", country: "中国", latitude: 39.9075, longitude: 116.39723, timezone: "Asia/Shanghai" },
-  { name: "广州", admin1: "广东省", country: "中国", latitude: 23.11667, longitude: 113.25, timezone: "Asia/Shanghai" },
-  { name: "深圳", admin1: "广东省", country: "中国", latitude: 22.54554, longitude: 114.0683, timezone: "Asia/Shanghai" },
-  { name: "成都", admin1: "四川省", country: "中国", latitude: 30.66667, longitude: 104.06667, timezone: "Asia/Shanghai" },
-  { name: "杭州", admin1: "浙江省", country: "中国", latitude: 30.29365, longitude: 120.16142, timezone: "Asia/Shanghai" },
-  { name: "西安", admin1: "陕西省", country: "中国", latitude: 34.25833, longitude: 108.92861, timezone: "Asia/Shanghai" },
-  { name: "哈尔滨", admin1: "黑龙江省", country: "中国", latitude: 45.75, longitude: 126.65, timezone: "Asia/Shanghai" },
-  { name: "三亚", admin1: "海南省", country: "中国", latitude: 18.24306, longitude: 109.505, timezone: "Asia/Shanghai" },
-  { name: "拉萨", admin1: "西藏自治区", country: "中国", latitude: 29.65, longitude: 91.1, timezone: "Asia/Shanghai" },
-];
-
-const NOTICES = [
-  "找一种你没注意过的绿色",
-  "听一下房间里最远的那个声音",
-  "看看谁的窗户还亮着",
-  "摸一摸今天碰到的第一种温度",
-  "把肩放下来，停三秒",
-  "找一个圆的东西",
-  "闻一闻此刻空气里有什么",
-  "给今天起一个只有两个字的名字",
-  "留意一阵风从哪边来",
-  "看云的边缘，而不是云本身",
-  "找出一种重复的节奏",
-  "记得喝一口水",
-  "看自己的影子落在哪里",
-  "找一扇和你这扇不一样的窗",
-  "听一句没有说完的话",
-  "数到七，只数脚步或雨点",
-  "让眼睛在最远处停一会儿",
-  "找一个正在慢慢变化的东西",
-  "把口袋里的东西拿出来看一眼",
-  "注意光落在手上的形状",
-  "找一种暖的颜色",
-  "听别人笑一声",
-  "看看植物的新叶朝向哪",
-  "给路过的颜色起个名字",
-  "把今天最小的一件好事记住",
-  "看天空最高的地方",
-  "找一条水平的线",
-  "留意谁在等谁",
-  "让手指碰一下冰或热",
-  "在窗上找一个倒影",
-];
-
-const PAINTINGS = {
-  dawn: { clear: "破晓", partly: "晨云", overcast: "灰晨", fog: "晨雾", rain: "晨雨", snow: "晨雪", thunder: "晨雷" },
-  day: { clear: "晴湖", partly: "云影", overcast: "阴天", fog: "雾锁湖山", rain: "雨意", snow: "雪霁", thunder: "雷雨" },
-  dusk: { clear: "落日", partly: "晚云", overcast: "暮霭", fog: "暮雾", rain: "暮雨", snow: "暮雪", thunder: "暮雷" },
-  night: { clear: "月夜", partly: "星云", overcast: "夜云", fog: "夜雾", rain: "夜雨", snow: "夜雪", thunder: "夜雷" },
-};
-
-const WIND_DIRS = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
-const WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
-
-const SKY = [
-  { t: 0, top: [18, 36, 78], bottom: [28, 48, 92] },
-  { t: 5, top: [46, 62, 120], bottom: [232, 168, 132] },
-  { t: 6.4, top: [255, 196, 150], bottom: [255, 228, 196] },
-  { t: 8.5, top: [58, 112, 186], bottom: [186, 216, 232] },
-  { t: 15.5, top: [46, 104, 178], bottom: [168, 206, 226] },
-  { t: 17.3, top: [232, 120, 96], bottom: [255, 196, 150] },
-  { t: 19, top: [72, 48, 110], bottom: [214, 132, 108] },
-  { t: 21, top: [16, 28, 64], bottom: [36, 52, 96] },
-  { t: 24, top: [18, 36, 78], bottom: [28, 48, 92] },
-];
-
-const PLANE_SVG = `<svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><path fill="#f7f1e4" stroke="#c3b29a" stroke-width="1.5" d="M6 32 L58 12 L36 54 L28 36 Z"/><path fill="#efe4d2" stroke="#c3b29a" stroke-width="1" d="M28 36 L58 12 L26 34 Z"/></svg>`;
-
-export function hashString(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i += 1) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-export function daysBetween(earlier, later) {
-  const ms = Date.parse(`${later}T00:00:00Z`) - Date.parse(`${earlier}T00:00:00Z`);
-  return Math.round(ms / 86400000);
-}
-
-export function weatherKind(code) {
-  if (code === 0) return "clear";
-  if (code === 1 || code === 2) return "partly";
-  if (code === 3) return "overcast";
-  if (code === 45 || code === 48) return "fog";
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
-  if (code >= 95 && code <= 99) return "thunder";
-  return "overcast";
-}
-
-export function weatherLabel(kind) {
-  return (
-    {
-      clear: "晴",
-      partly: "多云",
-      overcast: "阴",
-      fog: "雾",
-      rain: "雨",
-      snow: "雪",
-      thunder: "雷雨",
-    }[kind] || "天气"
-  );
-}
-
-export function paintingTitle(phase, kind) {
-  return (PAINTINGS[phase] || PAINTINGS.day)[kind] || "窗外";
-}
-
-export function phaseFromClock(hour, minute) {
-  const t = hour + minute / 60;
-  if (t >= 5 && t < 7) return "dawn";
-  if (t >= 7 && t < 17) return "day";
-  if (t >= 17 && t < 19.5) return "dusk";
-  return "night";
-}
-
-export function phaseFromSun(now, sunrise, sunset) {
-  if (sunrise == null || sunset == null || sunset <= sunrise) {
-    const hour = Math.floor(now / 60) % 24;
-    return phaseFromClock(hour, now % 60);
-  }
-  const dawnStart = sunrise - 45;
-  const dayStart = sunrise + 35;
-  const duskStart = sunset - 35;
-  const nightStart = sunset + 50;
-  const n = ((now % 1440) + 1440) % 1440;
-  const inside = (start, end, t) => {
-    const a = ((start % 1440) + 1440) % 1440;
-    const b = ((end % 1440) + 1440) % 1440;
-    if (a <= b) return t >= a && t < b;
-    return t >= a || t < b;
-  };
-  if (inside(dawnStart, dayStart, n)) return "dawn";
-  if (inside(dayStart, duskStart, n)) return "day";
-  if (inside(duskStart, nightStart, n)) return "dusk";
-  return "night";
-}
-
-function mixChannel(a, b, amount) {
-  return a.map((value, index) => Math.round(value + (b[index] - value) * amount));
-}
-
-export function skyColors(hourFloat) {
-  const t = ((hourFloat % 24) + 24) % 24;
-  let index = 0;
-  while (index < SKY.length - 2 && SKY[index + 1].t <= t) index += 1;
-  const from = SKY[index];
-  const to = SKY[index + 1];
-  const span = to.t - from.t || 1;
-  const u = Math.min(1, Math.max(0, (t - from.t) / span));
-  return {
-    top: mixChannel(from.top, to.top, u),
-    bottom: mixChannel(from.bottom, to.bottom, u),
-  };
-}
-
-export function tintSky(colors, kind) {
-  const mix = (color, target, amount) => mixChannel(color, target, amount);
-  if (kind === "partly") {
-    return { top: mix(colors.top, [150, 170, 186], 0.22), bottom: mix(colors.bottom, [186, 198, 208], 0.18) };
-  }
-  if (kind === "overcast") {
-    return { top: mix(colors.top, [140, 156, 170], 0.55), bottom: mix(colors.bottom, [176, 186, 196], 0.48) };
-  }
-  if (kind === "rain") {
-    return { top: mix(colors.top, [70, 84, 102], 0.58), bottom: mix(colors.bottom, [110, 122, 136], 0.5) };
-  }
-  if (kind === "thunder") {
-    return { top: mix(colors.top, [42, 36, 68], 0.62), bottom: mix(colors.bottom, [72, 64, 96], 0.48) };
-  }
-  if (kind === "fog") {
-    return { top: mix(colors.top, [186, 190, 194], 0.75), bottom: mix(colors.bottom, [210, 212, 214], 0.72) };
-  }
-  if (kind === "snow") {
-    return { top: mix(colors.top, [176, 196, 214], 0.52), bottom: mix(colors.bottom, [226, 234, 240], 0.55) };
-  }
-  return colors;
-}
-
-export function skyHour(parts, phase, sunrise, sunset) {
-  if (parts.previewTime || sunrise == null || sunset == null || sunset <= sunrise) {
-    return parts.hour + parts.minute / 60;
-  }
-  if (phase === "dawn") return 6.1;
-  if (phase === "dusk") return 18.2;
-  if (phase === "day") {
-    const start = sunrise + 35;
-    const end = sunset - 35;
-    const span = Math.max(1, end - start);
-    const p = Math.min(1, Math.max(0, (parts.minutes - start) / span));
-    return 7.2 + p * 8.2;
-  }
-  return parts.hour < 12 ? 3 : 22;
-}
-
-export function sunArc(now, rise, set) {
-  if (rise == null || set == null || set <= rise || now < rise || now > set) return null;
-  const progress = (now - rise) / (set - rise);
-  const height = Math.sin(progress * Math.PI);
-  return {
-    left: 12 + progress * 76,
-    top: 15 - height * 4.5,
-    height,
-    progress,
-  };
-}
-
-export function moonPhase(date) {
-  const synodic = 29.530588853;
-  const known = Date.UTC(2000, 0, 6, 18, 14, 0);
-  const days = (date.getTime() - known) / 86400000;
-  const age = ((days % synodic) + synodic) % synodic;
-  return age / synodic;
-}
-
-export function moonIllumination(phase) {
-  const p = ((phase % 1) + 1) % 1;
-  return (1 - Math.cos(p * 2 * Math.PI)) / 2;
-}
-
-export function moonShadowShift(phase, radius) {
-  const p = ((phase % 1) + 1) % 1;
-  if (p === 0) return 0;
-  if (p <= 0.5) return -((p / 0.5) * 2) * radius;
-  const shift = (1 - (p - 0.5) / 0.5) * 2 * radius;
-  return shift === 0 ? 0 : shift;
-}
-
-export function waterPlant(state, today) {
-  const last = state?.lastWatered || null;
-  const streak = state?.streak || 0;
-  if (last) {
-    const gap = daysBetween(last, today);
-    if (gap === 0) return { lastWatered: last, streak, changed: false };
-    if (gap < 0) return { lastWatered: last, streak, changed: false };
-  }
-  const next = last && daysBetween(last, today) === 1 ? streak + 1 : 1;
-  return { lastWatered: today, streak: next, changed: true };
-}
-
-export function plantView(state, today) {
-  const last = state?.lastWatered || null;
-  const streak = state?.streak || 0;
-  const gap = last ? daysBetween(last, today) : null;
-  const droop = gap === null || gap >= 3;
-  const leaves = last ? Math.min(7, Math.max(1, streak)) : 0;
-  return {
-    leaves,
-    flower: Boolean(last) && gap !== null && gap < 3 && streak >= 8,
-    droop,
-    wateredToday: last === today,
-    streak: last ? streak : 0,
-    gap,
-  };
-}
-
-export function dailyNotice(dateKey) {
-  return NOTICES[hashString(dateKey) % NOTICES.length];
-}
-
-export function catVisits(dateKey, phase) {
-  if (phase !== "dusk" && phase !== "night") return false;
-  return hashString(`cat:${dateKey}`) % 100 < 45;
-}
-
-export function clockMinutes(iso) {
-  if (!iso) return null;
-  const match = /T(\d{2}):(\d{2})/.exec(iso);
-  if (!match) return null;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
-export function formatNoteDate(dateKey, todayKey) {
-  if (!dateKey || !String(dateKey).includes("-")) return "";
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const todayYear = todayKey.slice(0, 4);
-  if (String(year) !== todayYear) return `${year}年${month}月${day}日`;
-  return `${month}月${day}日`;
-}
-
-const dateFormatterCache = new Map();
-
-function getDateFormatter(timeZone) {
-  let zone = timeZone || "Asia/Shanghai";
-  let cached = dateFormatterCache.get(zone);
-  if (cached) return cached;
-  try {
-    const format = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    });
-    cached = { zone, format };
-    dateFormatterCache.set(zone, cached);
-    return cached;
-  } catch {
-    zone = "Asia/Shanghai";
-    cached = dateFormatterCache.get(zone);
-    if (!cached) {
-      cached = {
-        zone,
-        format: new Intl.DateTimeFormat("en-US", {
-          timeZone: zone,
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit",
-          hourCycle: "h23",
-        }),
-      };
-      dateFormatterCache.set(zone, cached);
-    }
-    return cached;
-  }
-}
-
-export function cityDateParts(timeZone, date = new Date()) {
-  const { zone, format } = getDateFormatter(timeZone);
-  const parts = Object.fromEntries(
-    format
-      .formatToParts(date)
-      .filter((part) => part.type !== "literal")
-      .map((part) => [part.type, part.value]),
-  );
-  let hour = Number(parts.hour);
-  if (hour === 24) hour = 0;
-  const minute = Number(parts.minute);
-  return {
-    key: `${parts.year}-${parts.month}-${parts.day}`,
-    hour,
-    minute,
-    minutes: hour * 60 + minute,
-    timeZone: zone,
-  };
-}
-
-export function cityLabel(city) {
-  const name = city?.name || "上海";
-  const admin = city?.admin1 || "";
-  if (!admin || admin.startsWith(name)) return name;
-  return `${name} · ${admin}`;
-}
-
-export function windDirection(deg) {
-  if (deg == null || Number.isNaN(Number(deg))) return "";
-  return WIND_DIRS[Math.round((((Number(deg) % 360) + 360) % 360) / 45) % 8];
-}
-
-export function windLevel(kmh) {
-  if (kmh == null || Number.isNaN(Number(kmh))) return null;
-  const limits = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118];
-  let level = 0;
-  while (level < limits.length && Number(kmh) >= limits[level]) level += 1;
-  return level;
-}
-
-export function shiftDate(dateKey, delta) {
-  if (!dateKey || !String(dateKey).includes("-")) return "";
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + delta)).toISOString().slice(0, 10);
-}
-
-export function weekdayLabel(dateKey, todayKey) {
-  if (!dateKey) return "";
-  if (dateKey === todayKey) return "今天";
-  if (dateKey === shiftDate(todayKey, 1)) return "明天";
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
-}
-
-export function hourLabel(iso, index) {
-  if (index === 0) return "现在";
-  const match = /T(\d{2}):/.exec(iso || "");
-  return match ? `${Number(match[1])} 时` : "";
-}
-
-export function noteStats(notes, todayKey) {
-  const days = new Set(notes.map((note) => note.date).filter(Boolean));
-  let cursor = todayKey;
-  if (!days.has(cursor)) {
-    const yesterday = shiftDate(todayKey, -1);
-    if (!days.has(yesterday)) return { total: notes.length, days: days.size, streak: 0 };
-    cursor = yesterday;
-  }
-  let streak = 0;
-  while (days.has(cursor)) {
-    streak += 1;
-    cursor = shiftDate(cursor, -1);
-  }
-  return { total: notes.length, days: days.size, streak };
-}
-
-function num(value) {
-  if (value == null || value === "") return null;
-  const n = Number(value);
-  return Number.isNaN(n) ? null : n;
-}
-
-export function sliceHours(hourly, currentTime, count = HOURS_AHEAD) {
-  if (!hourly || !Array.isArray(hourly.time) || !hourly.time.length) return [];
-  const times = hourly.time;
-  const temps = hourly.temperature_2m || [];
-  const codes = hourly.weather_code || [];
-  const pops = hourly.precipitation_probability || [];
-  let start = typeof currentTime === "string" ? times.findIndex((time) => time >= currentTime) : 0;
-  if (typeof currentTime === "string") {
-    const exact = times.findIndex((time) => time.slice(0, 13) === currentTime.slice(0, 13));
-    if (exact >= 0) start = exact;
-  }
-  if (start < 0) start = 0;
-  return times.slice(start, start + count).map((time, index) => ({
-    time,
-    temp: num(temps[start + index]),
-    code: num(codes[start + index]) ?? 0,
-    pop: num(pops[start + index]),
-  }));
-}
+export * from "./src/utils.js";
 
 function asset(path) {
   const build = document.querySelector('meta[name="build"]')?.content || "";
@@ -450,15 +54,6 @@ function asset(path) {
   if (!build || build.startsWith("__BUILD")) return `./${clean}`;
   if (location.hostname.indexOf("jsdelivr.net") !== -1) return `./${clean}`;
   return `https://cdn.jsdelivr.net/gh/ceifly/windowsill@${build}/${clean}`;
-}
-
-export function paintingName(phase, kind) {
-  if (kind === "rain" || kind === "thunder") return "rain";
-  if (kind === "snow") return "snow";
-  if (kind === "fog") return "fog";
-  if (phase === "night") return "night";
-  if (phase === "dusk" || phase === "dawn") return "dusk";
-  return "day";
 }
 
 function defaultState() {
@@ -516,8 +111,18 @@ function readPreview() {
   return { active, hour, minute, code, moon, cat };
 }
 
+function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  if (location.protocol !== "https:" && location.protocol !== "http:") return;
+  if (location.hostname.indexOf("jsdelivr.net") !== -1) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
 if (typeof document !== "undefined") {
   init();
+  registerServiceWorker();
 }
 
 function init() {
@@ -550,8 +155,10 @@ function init() {
     phase: "auto",
     code: "auto",
   };
-  const audio = { ctx: null, master: null, beds: {}, birdTimer: 0, suspendTimer: 0 };
-  const noise = {};
+  const audio = createAmbientAudio({
+    getState: () => state,
+    getScene: () => scene,
+  });
   let searchToken = 0;
   let searchTimer = 0;
   let searchAbort = null;
@@ -631,11 +238,15 @@ function init() {
   const filterAll = $("#filter-all");
   const filterStarred = $("#filter-starred");
   const exportButton = $("#export-notes");
+  const backupExportButton = $("#backup-export");
+  const backupImportButton = $("#backup-import");
+  const backupFileInput = $("#backup-file");
   const drawerStat = $("#drawer-stat");
   const drawerList = $("#drawer-list");
   const drawerEmpty = $("#drawer-empty");
   const wxHead = $("#wx-head");
   const wxNow = $("#wx-now");
+  const wxSunbar = $("#wx-sunbar");
   const wxHourly = $("#wx-hourly");
   const wxDaily = $("#wx-daily");
   const wxNote = $("#wx-note");
@@ -676,7 +287,7 @@ function init() {
       window.removeEventListener("pointerdown", unlockAudio, true);
       window.removeEventListener("keydown", unlockAudio, true);
       if (event.target && soundButton.contains(event.target)) return;
-      if (state.sound && !audio.ctx) syncAmbient(true);
+      if (state.sound && !audio.hasContext()) audio.sync(true);
     };
     window.addEventListener("pointerdown", unlockAudio, { capture: true, passive: true });
     window.addEventListener("keydown", unlockAudio, { capture: true, passive: true });
@@ -691,12 +302,12 @@ function init() {
     document.body.classList.toggle("is-hidden", hidden);
     if (hidden) {
       window.clearTimeout(flashTimer);
-      window.clearTimeout(audio.birdTimer);
+      audio.pauseBackground();
       return;
     }
     renderScene();
     scheduleFlash(true);
-    scheduleBirds();
+    audio.scheduleBirds();
     if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
   });
   window.addEventListener("online", () => {
@@ -741,7 +352,7 @@ function init() {
       state.sound = true;
       updateSoundButton();
     }
-    syncAmbient(true);
+    audio.sync(true);
   });
   document.addEventListener("click", (event) => {
     if (scenePopover.hidden) return;
@@ -790,6 +401,7 @@ function init() {
     note.value = "";
     updateCount();
     renderNotes();
+    audio.playPaperWhoosh();
     say("这句话折成纸飞机飞出去了");
     if (!reduceMotion()) fly(form, pane);
   });
@@ -803,6 +415,7 @@ function init() {
     renderPlant(today);
     if (!next.changed) return;
     drip();
+    audio.playWaterDrop();
     plantWrap.classList.add("just-watered");
     window.setTimeout(() => plantWrap.classList.remove("just-watered"), 1300);
     say("浇过水了");
@@ -813,7 +426,7 @@ function init() {
     void cat.offsetWidth;
     cat.classList.add("purr");
     window.setTimeout(() => cat.classList.remove("purr"), 500);
-    if (state.sound) purr();
+    audio.purr();
     say("小猫蹭了蹭热茶杯，呼噜呼噜的");
   });
 
@@ -864,6 +477,9 @@ function init() {
     renderNotes();
   });
   exportButton.addEventListener("click", exportNotes);
+  backupExportButton?.addEventListener("click", exportBackup);
+  backupImportButton?.addEventListener("click", () => backupFileInput?.click());
+  backupFileInput?.addEventListener("change", importBackup);
   wxRetry.addEventListener("click", () => {
     say("正在重新看天气");
     loadWeather(true);
@@ -971,12 +587,32 @@ function init() {
     }
   }
 
-  function say(text, quiet = false) {
+  function say(text, options = {}) {
+    const opts = typeof options === "boolean" ? { quiet: options } : options;
     live.textContent = text;
-    if (quiet || !text) return;
+    if (opts.quiet || !text) return;
     window.clearTimeout(toastTimer);
     window.clearTimeout(toastHideTimer);
-    toast.textContent = text;
+    toast.replaceChildren();
+    const label = document.createElement("span");
+    label.textContent = text;
+    toast.append(label);
+    const hasAction = Boolean(opts.actionLabel && typeof opts.onAction === "function");
+    toast.classList.toggle("has-action", hasAction);
+    if (hasAction) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-action";
+      btn.textContent = opts.actionLabel;
+      btn.addEventListener("click", () => {
+        window.clearTimeout(toastTimer);
+        window.clearTimeout(toastHideTimer);
+        toast.classList.remove("is-visible");
+        toast.hidden = true;
+        opts.onAction();
+      });
+      toast.append(btn);
+    }
     toast.hidden = false;
     requestAnimationFrame(() => toast.classList.add("is-visible"));
     toastTimer = window.setTimeout(() => {
@@ -984,7 +620,7 @@ function init() {
       toastHideTimer = window.setTimeout(() => {
         toast.hidden = true;
       }, 240);
-    }, 2400);
+    }, opts.duration || (hasAction ? 5000 : 2400));
   }
 
   function setScenePopover(open) {
@@ -1142,11 +778,11 @@ function init() {
     cup.dataset.steam = isMorning || Date.now() < cupWarmUntil ? "on" : "off";
     cat.hidden = !(state.showCat || preview.cat);
     setText(notice, `今日留意：${dailyNotice(parts.key)}`);
-    renderPlaque(parts, kind);
+    renderPlaque(parts, kind, showMoon ? moonPhaseName(moonValue) : "");
     renderCityButton();
     renderPlant(realParts().key);
     document.title = `窗台 · ${state.city.name}`;
-    syncAmbient(false);
+    audio.sync(false);
     if (drawer.classList.contains("open") && drawerTab === "weather") renderWeatherPanel();
   }
 
@@ -1185,7 +821,7 @@ function init() {
     next.src = src;
   }
 
-  function renderPlaque(parts, kind) {
+  function renderPlaque(parts, kind, moonLabel) {
     setText(plaqueTitle, `《${paintingTitle(scene.phase, kind)}》`);
     const temp = scene.temp == null ? "" : ` ${Math.round(scene.temp)}°`;
     const status = scene.failed && scene.temp == null ? " · 天气未更新" : "";
@@ -1197,6 +833,7 @@ function init() {
       const dir = windDirection(scene.windDir);
       bits.push(`${dir ? `${dir}风` : "风"} ${windLevel(scene.wind)} 级`);
     }
+    if (moonLabel) bits.push(moonLabel);
     setText(plaqueExtra, bits.join(" · "));
   }
 
@@ -1325,10 +962,23 @@ function init() {
     del.title = "删除";
     del.addEventListener("click", () => {
       if (del.dataset.armed === "true") {
-        state.notes = state.notes.filter((note) => note.id !== item.id);
+        const idx = state.notes.findIndex((n) => n.id === item.id);
+        const removed = idx >= 0 ? state.notes[idx] : item;
+        state.notes = state.notes.filter((n) => n.id !== item.id);
         save();
         renderNotes();
-        say("删掉了一句");
+        say("删掉了一句", {
+          actionLabel: "撤销",
+          onAction: () => {
+            if (state.notes.some((n) => n.id === removed.id)) return;
+            const next = [...state.notes];
+            next.splice(Math.min(Math.max(0, idx), next.length), 0, removed);
+            state.notes = next.slice(0, NOTE_LIMIT);
+            save();
+            renderNotes();
+            say("已放回抽屉");
+          },
+        });
         return;
       }
       del.dataset.armed = "true";
@@ -1347,6 +997,18 @@ function init() {
     return li;
   }
 
+  function downloadFile(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
   function exportNotes() {
     if (!state.notes.length) {
       say("抽屉里还没有句子");
@@ -1359,16 +1021,74 @@ function init() {
       const head = [star, item.date, item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join("  ");
       return `${head}\n${item.text}`;
     });
-    const blob = new Blob([`窗台 · 飞出去的句子\n\n${lines.join("\n\n")}\n`], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `窗台句子-${today}.txt`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    downloadFile(`窗台 · 飞出去的句子\n\n${lines.join("\n\n")}\n`, `窗台句子-${today}.txt`, "text/plain;charset=utf-8");
     say("句子已经导出");
+  }
+
+  function exportBackup() {
+    const today = realParts().key;
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      city: state.city,
+      plant: state.plant,
+      notes: state.notes,
+    };
+    downloadFile(JSON.stringify(payload, null, 2) + "\n", `窗台备份-${today}.json`, "application/json;charset=utf-8");
+    say("已导出 JSON 备份");
+  }
+
+  async function importBackup() {
+    const file = backupFileInput?.files?.[0];
+    if (!file) return;
+    backupFileInput.value = "";
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== "object" || (!Array.isArray(parsed.notes) && !parsed.plant)) {
+        throw new Error("invalid");
+      }
+      let added = 0;
+      if (Array.isArray(parsed.notes)) {
+        const seenIds = new Set(state.notes.map((n) => n.id));
+        const seenKeys = new Set(state.notes.map((n) => `${n.date || ""}|${n.text}`));
+        const incoming = parsed.notes.filter((n) => n && typeof n.text === "string" && n.text.trim());
+        const merged = [...state.notes];
+        for (const item of incoming) {
+          const cleanText = item.text.trim().slice(0, 80);
+          const dedupeKey = `${item.date || ""}|${cleanText}`;
+          if ((item.id && seenIds.has(item.id)) || seenKeys.has(dedupeKey)) continue;
+          merged.push({
+            id: typeof item.id === "string" && item.id ? item.id : `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            text: cleanText,
+            date: typeof item.date === "string" ? item.date : "",
+            weather: typeof item.weather === "string" ? item.weather : "",
+            temp: num(item.temp),
+            city: typeof item.city === "string" ? item.city : "",
+            starred: Boolean(item.starred),
+          });
+          seenKeys.add(dedupeKey);
+          added += 1;
+        }
+        merged.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        state.notes = merged.slice(0, NOTE_LIMIT);
+      }
+      if (parsed.plant && typeof parsed.plant === "object") {
+        const inDate = typeof parsed.plant.lastWatered === "string" ? parsed.plant.lastWatered : null;
+        const inStreak = Number.isFinite(Number(parsed.plant.streak)) ? Math.max(0, Number(parsed.plant.streak)) : 0;
+        const curDate = state.plant.lastWatered || "";
+        if (inDate && (!curDate || inDate > curDate || (inDate === curDate && inStreak > (state.plant.streak || 0)))) {
+          state.plant = { lastWatered: inDate, streak: inStreak };
+        }
+      }
+      save();
+      plantKey = "";
+      renderPlant(realParts().key);
+      renderNotes();
+      say(added ? `已恢复备份，合并了 ${added} 条句子` : "备份已核对，没有新增句子");
+    } catch {
+      say("备份文件格式不对，无法读取");
+    }
   }
 
   function setCurtain(open, persist = true) {
@@ -1423,7 +1143,7 @@ function init() {
     state.sound = !state.sound;
     save();
     updateSoundButton();
-    syncAmbient(true);
+    audio.sync(true);
     say(state.sound ? "环境声打开了" : "环境声关掉了");
   }
 
@@ -1556,68 +1276,12 @@ function init() {
     }));
   }
 
-  function readWeatherCache(key) {
-    try {
-      const cached = JSON.parse(localStorage.getItem(WEATHER_KEY) || "null");
-      return cached && cached.key === key && cached.data ? cached : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function writeWeatherCache() {
-    try {
-      const data = {
-        current: {
-          time: scene.currentTime,
-          temperature_2m: scene.temp,
-          weather_code: scene.code,
-          apparent_temperature: scene.apparent,
-          relative_humidity_2m: scene.humidity,
-          wind_speed_10m: scene.wind,
-          wind_direction_10m: scene.windDir,
-          surface_pressure: scene.pressure,
-          precipitation: scene.precip,
-        },
-        hourly: {
-          time: scene.hourly.map((hour) => hour.time),
-          temperature_2m: scene.hourly.map((hour) => hour.temp),
-          weather_code: scene.hourly.map((hour) => hour.code),
-          precipitation_probability: scene.hourly.map((hour) => hour.pop),
-        },
-        daily: {
-          time: scene.daily.map((day) => day.date),
-          sunrise: scene.daily.map((_, i) => (i === 0 ? scene.sunriseIso : null)),
-          sunset: scene.daily.map((_, i) => (i === 0 ? scene.sunsetIso : null)),
-          weather_code: scene.daily.map((day) => day.code),
-          temperature_2m_max: scene.daily.map((day) => day.max),
-          temperature_2m_min: scene.daily.map((day) => day.min),
-          precipitation_probability_max: scene.daily.map((day) => day.pop),
-        },
-      };
-      localStorage.setItem(WEATHER_KEY, JSON.stringify({ key: scene.key, savedAt: scene.updated, data }));
-    } catch {
-      /* ignore storage errors */
-    }
-  }
-
   function applyCache() {
     const cached = readWeatherCache(cityKey(state.city));
     if (!cached) return;
     applyWeather(cached.data, cached.key);
     scene.updated = cached.savedAt || 0;
     scene.stale = true;
-  }
-
-  async function fetchJson(url, controller, timeoutMs = 10000) {
-    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error(String(response.status));
-      return await response.json();
-    } finally {
-      window.clearTimeout(timer);
-    }
   }
 
   async function loadWeather(force = false) {
@@ -1628,17 +1292,9 @@ function init() {
     const controller = new AbortController();
     weatherAbort = controller;
     const token = ++weatherToken;
-    const url = new URL("https://api.open-meteo.com/v1/forecast");
-    url.searchParams.set("latitude", String(city.latitude));
-    url.searchParams.set("longitude", String(city.longitude));
-    url.searchParams.set("current", "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m");
-    url.searchParams.set("hourly", "temperature_2m,weather_code,precipitation_probability");
-    url.searchParams.set("daily", "sunrise,sunset,weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
-    url.searchParams.set("forecast_days", String(DAYS_AHEAD));
-    url.searchParams.set("timezone", "auto");
     wxRetry.disabled = true;
     try {
-      const data = await fetchJson(url, controller);
+      const data = await fetchForecast(city, controller);
       if (token !== weatherToken) return;
       if (data.timezone && data.timezone !== state.city.timezone) {
         state.city = { ...state.city, timezone: data.timezone };
@@ -1648,7 +1304,7 @@ function init() {
       scene.failed = false;
       scene.stale = false;
       scene.updated = Date.now();
-      writeWeatherCache();
+      writeWeatherCache(scene);
     } catch {
       if (token !== weatherToken) return;
       const cached = readWeatherCache(key);
@@ -1688,6 +1344,26 @@ function init() {
     return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
   }
 
+  function renderSunbar(parts) {
+    if (!wxSunbar) return;
+    const prog = daylightProgress(parts.minutes, scene.sunrise, scene.sunset);
+    if (!prog) {
+      wxSunbar.hidden = true;
+      return;
+    }
+    wxSunbar.hidden = false;
+    const pct = (prog.ratio * 100).toFixed(1);
+    const statusText =
+      prog.state === "before"
+        ? "天还没亮"
+        : prog.state === "after"
+          ? "已经日落"
+          : `白昼 ${prog.hours} 小时 ${prog.minutes} 分`;
+    wxSunbar.innerHTML =
+      `<div class="sunbar-meta"><span>日出 ${clockText(scene.sunrise)}</span><span>${statusText}</span><span>日落 ${clockText(scene.sunset)}</span></div>` +
+      `<div class="sunbar-track"><i class="sunbar-fill" style="width:${pct}%"></i><b class="sunbar-dot" data-state="${prog.state}" style="left:${pct}%"></b></div>`;
+  }
+
   function renderWeatherPanel() {
     const parts = realParts();
     const kind = scene.kind;
@@ -1703,7 +1379,7 @@ function init() {
       ["风", scene.wind == null ? "—" : `${dir ? `${dir}风` : "风"} ${windLevel(scene.wind)} 级`],
       ["气压", scene.pressure == null ? "—" : `${Math.round(scene.pressure)} hPa`],
       ["降水", scene.precip == null ? "—" : `${scene.precip.toFixed(1)} mm`],
-      ["日出日落", scene.sunrise == null ? "—" : `${clockText(scene.sunrise)} / ${clockText(scene.sunset)}`],
+      ["月相", moonPhaseName(moonPhase(new Date()))],
     ];
     wxNow.replaceChildren(
       ...tiles.map(([label, value]) => {
@@ -1716,6 +1392,7 @@ function init() {
         return cell;
       }),
     );
+    renderSunbar(parts);
     renderHourly();
     renderDaily();
     setText(wxNote, scene.failed ? "网络没连上，窗外先按上次看到的样子画着。" : "逐时和逐日预报同样来自 Open-Meteo。");
@@ -1846,12 +1523,8 @@ function init() {
     const controller = new AbortController();
     searchAbort = controller;
     const token = ++searchToken;
-    const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    url.searchParams.set("name", query);
-    url.searchParams.set("count", "6");
-    url.searchParams.set("language", "zh");
     try {
-      const data = await fetchJson(url, controller, 8000);
+      const data = await searchCitiesApi(query, controller);
       if (token !== searchToken) return;
       const cities = data.results || [];
       cityResults.replaceChildren();
@@ -1934,11 +1607,7 @@ function init() {
       async (position) => {
         const { latitude, longitude } = position.coords;
         try {
-          const url = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
-          url.searchParams.set("latitude", String(latitude));
-          url.searchParams.set("longitude", String(longitude));
-          url.searchParams.set("localityLanguage", "zh");
-          const data = await fetchJson(url, new AbortController(), 6000);
+          const data = await reverseGeocode(latitude, longitude);
           const raw = data.city || data.locality || data.principalSubdivision || "我的位置";
           chooseCity({
             name: String(raw).replace(/市$/, "") || "我的位置",
@@ -1961,204 +1630,6 @@ function init() {
     );
   }
 
-  /* Ambient sound */
-  function ensureAudio() {
-    if (!audio.ctx) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      audio.ctx = new Ctx();
-      audio.master = audio.ctx.createGain();
-      audio.master.gain.value = 0;
-      audio.master.connect(audio.ctx.destination);
-    }
-    if (audio.ctx.state === "suspended") audio.ctx.resume();
-    return audio.ctx;
-  }
-
-  function noiseBuffer(brown) {
-    const key = brown ? "brown" : "white";
-    if (noise[key]) return noise[key];
-    const ctx = audio.ctx;
-    const length = ctx.sampleRate * 3;
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < length; i += 1) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.02 * white) / 1.02;
-      data[i] = brown ? last * 3.2 : white * 0.6;
-    }
-    noise[key] = buffer;
-    return buffer;
-  }
-
-  const BEDS = {
-    rain: { brown: false, type: "bandpass", frequency: 1500, q: 0.5 },
-    wind: { brown: true, type: "bandpass", frequency: 420, q: 0.9, lfo: 0.07, depth: 180 },
-    room: { brown: true, type: "lowpass", frequency: 260, q: 0.3 },
-  };
-
-  function makeBed(name) {
-    const ctx = audio.ctx;
-    const spec = BEDS[name];
-    const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(spec.brown);
-    src.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = spec.type;
-    filter.frequency.value = spec.frequency;
-    filter.Q.value = spec.q;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(audio.master);
-    src.start();
-    if (spec.lfo) {
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = spec.lfo;
-      const depth = ctx.createGain();
-      depth.gain.value = spec.depth;
-      lfo.connect(depth);
-      depth.connect(filter.frequency);
-      lfo.start();
-    }
-    return { src, gain };
-  }
-
-  function bedLevel(name) {
-    const { kind, phase } = scene;
-    if (name === "rain") {
-      if (kind === "rain") return 0.06;
-      if (kind === "thunder") return 0.08;
-      if (kind === "snow") return 0.01;
-      return 0;
-    }
-    if (name === "wind") {
-      if (kind === "rain" || kind === "thunder") return 0.03;
-      if (kind === "snow") return 0.05;
-      if (kind === "fog") return 0.025;
-      return phase === "night" ? 0.02 : 0.035;
-    }
-    return phase === "night" || phase === "dusk" ? 0.035 : 0.01;
-  }
-
-  function syncAmbient(fromGesture) {
-    window.clearTimeout(audio.birdTimer);
-    window.clearTimeout(audio.suspendTimer);
-    if (!state.sound) {
-      if (audio.ctx) {
-        audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.35);
-        audio.suspendTimer = window.setTimeout(() => {
-          if (!state.sound && audio.ctx && audio.ctx.state === "running") audio.ctx.suspend();
-        }, 1400);
-      }
-      return;
-    }
-    if (!audio.ctx && !fromGesture) return;
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const masterGain = Math.max(0, Math.min(1, state.volume / 100)) * 1.4;
-    audio.master.gain.setTargetAtTime(masterGain, now, 0.4);
-    for (const name of Object.keys(BEDS)) {
-      const level = bedLevel(name);
-      let bed = audio.beds[name];
-      if (!bed && level > 0) bed = audio.beds[name] = makeBed(name);
-      if (bed) bed.gain.gain.setTargetAtTime(level, now, 0.8);
-    }
-    scheduleBirds();
-  }
-
-  function scheduleBirds() {
-    if (!state.sound || !audio.ctx) return;
-    const { kind, phase } = scene;
-    const active = (phase === "dawn" || phase === "day") && (kind === "clear" || kind === "partly");
-    if (!active) return;
-    audio.birdTimer = window.setTimeout(() => {
-      if (document.visibilityState === "visible") chirp();
-      scheduleBirds();
-    }, 2600 + Math.random() * 6500);
-  }
-
-  function chirp() {
-    const ctx = audio.ctx;
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const notes = 2 + Math.floor(Math.random() * 3);
-    const base = 2300 + Math.random() * 1300;
-    const out = ctx.createGain();
-    out.gain.value = 0.02;
-    if (ctx.createStereoPanner) {
-      const pan = ctx.createStereoPanner();
-      pan.pan.value = Math.random() * 1.4 - 0.7;
-      out.connect(pan);
-      pan.connect(audio.master);
-    } else {
-      out.connect(audio.master);
-    }
-    for (let i = 0; i < notes; i += 1) {
-      const start = now + i * (0.11 + Math.random() * 0.05);
-      const osc = ctx.createOscillator();
-      const env = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(base * (1 + i * 0.04), start);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.32, start + 0.06);
-      env.gain.setValueAtTime(0.0001, start);
-      env.gain.exponentialRampToValueAtTime(1, start + 0.015);
-      env.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
-      osc.connect(env);
-      env.connect(out);
-      osc.start(start);
-      osc.stop(start + 0.1);
-    }
-  }
-
-  function rumble() {
-    const ctx = audio.ctx;
-    if (!ctx || !state.sound) return;
-    const start = ctx.currentTime + 0.3;
-    const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(true);
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 150;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.28, start + 0.12);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 3.6);
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(audio.master);
-    src.start(start, Math.random() * 2);
-    src.stop(start + 3.8);
-  }
-
-  function purr() {
-    const context = ensureAudio();
-    if (!context) return;
-    const low = context.createOscillator();
-    const mid = context.createOscillator();
-    const amp = context.createGain();
-    low.type = "sine";
-    mid.type = "triangle";
-    low.frequency.setValueAtTime(42, context.currentTime);
-    low.frequency.linearRampToValueAtTime(68, context.currentTime + 0.08);
-    low.frequency.linearRampToValueAtTime(36, context.currentTime + 0.18);
-    low.frequency.linearRampToValueAtTime(62, context.currentTime + 0.32);
-    mid.frequency.value = 24;
-    amp.gain.setValueAtTime(0.0001, context.currentTime);
-    amp.gain.exponentialRampToValueAtTime(0.06, context.currentTime + 0.04);
-    amp.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.42);
-    low.connect(amp);
-    mid.connect(amp);
-    amp.connect(audio.master || context.destination);
-    low.start();
-    mid.start();
-    low.stop(context.currentTime + 0.45);
-    mid.stop(context.currentTime + 0.45);
-  }
-
   /* Lightning */
   function scheduleFlash(first) {
     window.clearTimeout(flashTimer);
@@ -2178,6 +1649,6 @@ function init() {
     void flash.getBoundingClientRect();
     flash.classList.add("on");
     bolt.classList.add("on");
-    if (state.sound) rumble();
+    audio.rumble();
   }
 }

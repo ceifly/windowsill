@@ -1,0 +1,19 @@
+{
+  "name": "窗台",
+  "short_name": "窗台",
+  "description": "一幅跟着所在城市天气与天色变化的油画窗景。写下今天，养一盆记得浇水的绿萝。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ec",
+  "theme_color": "#f7f4ec",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23fffcf5'/%3E%3Cpath d='M9 26V15a9 9 0 0 1 18 0v11z' fill='%23cde8f6' stroke='%232a8579' stroke-width='2'/%3E%3Ccircle cx='21.5' cy='12.5' r='3' fill='%23f2bd4e'/%3E%3Cpath d='M18 6v20M9 17.5h18' stroke='%232a8579' stroke-width='1.5' opacity='.65'/%3E%3Cpath d='M13.5 25c0-3 2.3-4.6 4.5-4.6 0 2.7-1.6 4.6-4.5 4.6z' fill='%2352a362'/%3E%3Crect x='6.5' y='25.5' width='23' height='3.5' rx='1.75' fill='%23dba968'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
