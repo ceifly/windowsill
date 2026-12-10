@@ -1888,11 +1888,22 @@ body[data-phase="night"] .sill {
 
 .sill-hint {
   margin: 0;
-  color: rgba(255, 238, 205, 0.82);
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 238, 205, 0.84);
   font-family: var(--sans);
   font-size: 11.5px;
   letter-spacing: 0.03em;
   text-align: center;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.sill-hint:hover {
+  color: #ffffff;
+  border-color: rgba(255, 236, 198, 0.28);
+  background: rgba(42, 24, 10, 0.18);
 }
 
 .sill-hint kbd {
@@ -2232,6 +2243,8 @@ dialog h2 {
   border-radius: 10px;
   background: linear-gradient(180deg, #fffdf8 0%, #f9f3e4 100%);
   box-shadow: var(--shadow-sm);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
   transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
@@ -3236,6 +3249,196 @@ body.is-hidden .fog::before,
 body.is-hidden .fog::after,
 body.is-hidden .cup-steam {
   animation-play-state: paused !important;
+}
+
+/* Search highlight & inline note editor */
+.slips mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: rgba(240, 188, 82, 0.34);
+  color: inherit;
+}
+
+.slip-edit {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.slip-edit-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--viridian);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 14.5px;
+  box-shadow: 0 0 0 3px var(--viridian-ring);
+}
+
+.slip-edit-input:focus {
+  outline: none;
+}
+
+.slip-edit-btn {
+  flex: none;
+  min-height: 34px;
+  padding: 4px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.9);
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.slip-edit-btn:hover {
+  border-color: var(--viridian);
+  color: var(--viridian-deep);
+}
+
+.slip-edit-btn.is-save {
+  border-color: var(--viridian-deep);
+  background: var(--viridian);
+  color: #fffaf0;
+}
+
+.slip-edit-btn.is-save:hover {
+  background: var(--viridian-hover);
+  color: #ffffff;
+}
+
+/* Interactive 12-hour forecast chart */
+.wx-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.wx-title-row .wx-title {
+  margin-bottom: 0;
+}
+
+.wx-hourly-detail {
+  color: var(--viridian-deep);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hour-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.hour-node .hour-dot {
+  transition: r 150ms ease, fill 150ms ease, stroke-width 150ms ease;
+}
+
+.hour-node:hover .hour-dot,
+.hour-node.is-active .hour-dot,
+.hour-node:focus-visible .hour-dot {
+  r: 6;
+  fill: var(--terracotta);
+  stroke: #fffaf0;
+  stroke-width: 2.4;
+}
+
+/* Shortcuts dialog */
+.shortcut-list {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  font-family: var(--sans);
+  font-size: 13px;
+}
+
+.shortcut-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 253, 248, 0.72);
+  border: 1px solid var(--line);
+}
+
+.shortcut-list dt {
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.shortcut-list dd {
+  margin: 0;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.shortcut-list kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: #ffffff;
+  box-shadow: inset 0 -1px 0 rgba(58, 68, 62, 0.14);
+  color: var(--viridian-deep);
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Warm stationery scrollbars */
+.drawer-body,
+.hourly-scroll,
+dialog,
+.paper textarea {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 114, 76, 0.36) transparent;
+}
+
+.drawer-body::-webkit-scrollbar,
+.hourly-scroll::-webkit-scrollbar,
+dialog::-webkit-scrollbar,
+.paper textarea::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.drawer-body::-webkit-scrollbar-track,
+.hourly-scroll::-webkit-scrollbar-track,
+dialog::-webkit-scrollbar-track,
+.paper textarea::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.drawer-body::-webkit-scrollbar-thumb,
+.hourly-scroll::-webkit-scrollbar-thumb,
+dialog::-webkit-scrollbar-thumb,
+.paper textarea::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(138, 114, 76, 0.32);
+}
+
+.drawer-body::-webkit-scrollbar-thumb:hover,
+.hourly-scroll::-webkit-scrollbar-thumb:hover,
+dialog::-webkit-scrollbar-thumb:hover,
+.paper textarea::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 114, 76, 0.52);
 }
 
 @media (prefers-reduced-motion: reduce) {

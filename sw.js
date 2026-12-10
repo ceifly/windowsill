@@ -8,6 +8,8 @@ const CORE_ASSETS = [
   "./src/utils.js",
   "./src/audio.js",
   "./src/weather.js",
+  "./src/weather-panel.js",
+  "./src/notes.js",
   "./manifest.webmanifest",
   "./views/day.jpg",
   "./views/stroke.jpg",

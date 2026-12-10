@@ -7,21 +7,16 @@ import {
   QUICK_CITIES,
   SHANGHAI,
   STORAGE_KEY,
-  SVG_NS,
 } from "./src/constants.js";
 import {
   cityDateParts,
   cityLabel,
   clockMinutes,
   dailyNotice,
-  daylightProgress,
-  formatNoteDate,
-  hourLabel,
   moonIllumination,
   moonPhase,
   moonPhaseName,
   moonShadowShift,
-  noteStats,
   num,
   paintingName,
   paintingTitle,
@@ -33,7 +28,6 @@ import {
   waterPlant,
   weatherKind,
   weatherLabel,
-  weekdayLabel,
   windDirection,
   windLevel,
 } from "./src/utils.js";
@@ -45,6 +39,8 @@ import {
   searchCitiesApi,
   writeWeatherCache,
 } from "./src/weather.js";
+import { createWeatherPanel } from "./src/weather-panel.js";
+import { createNotesController } from "./src/notes.js";
 
 export * from "./src/utils.js";
 
@@ -248,6 +244,7 @@ function init() {
   const wxNow = $("#wx-now");
   const wxSunbar = $("#wx-sunbar");
   const wxHourly = $("#wx-hourly");
+  const wxHourlyDetail = $("#wx-hourly-detail");
   const wxDaily = $("#wx-daily");
   const wxNote = $("#wx-note");
   const wxRetry = $("#wx-retry");
@@ -263,9 +260,38 @@ function init() {
   const locateButton = $("#locate");
   const cityClose = $("#city-close");
   const cityX = $("#city-x");
+  const shortcutsTrigger = $("#shortcuts-trigger");
+  const shortcutsDialog = $("#shortcuts-dialog");
+  const shortcutsClose = $("#shortcuts-close");
+  const shortcutsX = $("#shortcuts-x");
   const live = $("#live");
   const toast = $("#toast");
   const previewFlag = $("#preview-flag");
+
+  const notesCtrl = createNotesController({
+    els: { drawerStat, filterStarred, noteSearch, drawerList, drawerEmpty, drawerButton, backupFileInput },
+    getState: () => state,
+    getFilter: () => noteFilter,
+    realParts,
+    save,
+    say,
+    setText,
+    onPlantRestored: () => {
+      plantKey = "";
+      renderPlant(realParts().key);
+    },
+  });
+  const renderNotes = () => notesCtrl.render();
+
+  const weatherPanel = createWeatherPanel({
+    els: { wxHead, wxNow, wxSunbar, wxHourly, wxHourlyDetail, wxDaily, wxNote, wxRetry },
+    getState: () => state,
+    getScene: () => scene,
+    realParts,
+    setText,
+    pad,
+  });
+  const renderWeatherPanel = () => weatherPanel.render();
 
   makeStars();
   pane.dataset.painting = shownPainting;
@@ -418,7 +444,7 @@ function init() {
     audio.playWaterDrop();
     plantWrap.classList.add("just-watered");
     window.setTimeout(() => plantWrap.classList.remove("just-watered"), 1300);
-    say("浇过水了");
+    say(next.streak === 8 ? "连续 8 天，绿萝开出了一朵小花" : "浇过水了");
   });
 
   cat.addEventListener("click", () => {
@@ -476,10 +502,10 @@ function init() {
     filterStarred.setAttribute("aria-pressed", "true");
     renderNotes();
   });
-  exportButton.addEventListener("click", exportNotes);
-  backupExportButton?.addEventListener("click", exportBackup);
+  exportButton.addEventListener("click", notesCtrl.exportNotes);
+  backupExportButton?.addEventListener("click", notesCtrl.exportBackup);
   backupImportButton?.addEventListener("click", () => backupFileInput?.click());
-  backupFileInput?.addEventListener("change", importBackup);
+  backupFileInput?.addEventListener("change", notesCtrl.importBackup);
   wxRetry.addEventListener("click", () => {
     say("正在重新看天气");
     loadWeather(true);
@@ -535,10 +561,17 @@ function init() {
   });
   locateButton.addEventListener("click", locate);
 
+  shortcutsTrigger?.addEventListener("click", () => shortcutsDialog?.showModal());
+  shortcutsClose?.addEventListener("click", () => shortcutsDialog?.close());
+  shortcutsX?.addEventListener("click", () => shortcutsDialog?.close());
+  shortcutsDialog?.addEventListener("click", (event) => {
+    if (event.target === shortcutsDialog) shortcutsDialog.close();
+  });
+
   document.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
     if (event.key === "Escape") {
-      if (dialog.open) return;
+      if (dialog.open || shortcutsDialog?.open) return;
       if (!scenePopover.hidden) {
         setScenePopover(false);
         sceneButton.focus();
@@ -551,6 +584,13 @@ function init() {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || dialog.open) return;
     const tag = document.activeElement?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (event.key === "?" || (event.key === "/" && event.shiftKey)) {
+      event.preventDefault();
+      if (shortcutsDialog?.open) shortcutsDialog.close();
+      else shortcutsDialog?.showModal();
+      return;
+    }
+    if (shortcutsDialog?.open) return;
     const key = event.key.toLowerCase();
     if (key === "n") {
       event.preventDefault();
@@ -883,214 +923,6 @@ function init() {
     return `连续 ${view.streak} 天 · ${view.leaves} 片叶`;
   }
 
-  function renderNotes() {
-    const today = realParts().key;
-    const stats = noteStats(state.notes, today);
-    const starredCount = state.notes.filter((item) => item.starred).length;
-    setText(
-      drawerStat,
-      state.notes.length
-        ? `已写 ${stats.total} 句 · 记录 ${stats.days} 天${stats.streak > 1 ? ` · 连续 ${stats.streak} 天` : ""}`
-        : "",
-    );
-    setText(filterStarred, starredCount ? `收藏 ${starredCount}` : "收藏");
-    const query = noteSearch.value.trim().toLowerCase();
-    let list = state.notes;
-    if (noteFilter === "starred") list = list.filter((item) => item.starred);
-    if (query) {
-      list = list.filter((item) => `${item.text} ${item.city || ""} ${item.weather || ""} ${item.date || ""}`.toLowerCase().includes(query));
-    }
-    drawerList.replaceChildren(...list.map((item) => slip(item, today)));
-    drawerEmpty.hidden = list.length > 0;
-    const emptyMsg = !state.notes.length
-      ? "抽屉还是空的。写一句，让它飞出去。"
-      : noteFilter === "starred" && !starredCount
-        ? "还没有收藏的句子。点一下星标即可收藏。"
-        : "没有找到相关的句子。";
-    setText(drawerEmpty, emptyMsg);
-    setText(drawerButton, state.notes.length ? `抽屉 ${state.notes.length}` : "抽屉");
-  }
-
-  function slip(item, today) {
-    const li = document.createElement("li");
-    if (item.starred) li.classList.add("is-starred");
-    const text = document.createElement("p");
-    text.className = "slip-text";
-    text.textContent = item.text;
-    const meta = document.createElement("p");
-    meta.className = "slip-meta";
-    const temp = item.temp == null || Number.isNaN(Number(item.temp)) ? "" : ` ${Math.round(Number(item.temp))}°`;
-    meta.textContent = [formatNoteDate(item.date, today), item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join(" · ");
-
-    const actions = document.createElement("div");
-    actions.className = "slip-actions";
-
-    const star = document.createElement("button");
-    star.type = "button";
-    star.className = "slip-btn slip-star";
-    star.textContent = item.starred ? "★" : "☆";
-    star.setAttribute("aria-pressed", item.starred ? "true" : "false");
-    star.setAttribute("aria-label", item.starred ? "取消收藏" : "收藏这一句");
-    star.title = item.starred ? "取消收藏" : "收藏";
-    star.addEventListener("click", () => {
-      item.starred = !item.starred;
-      save();
-      renderNotes();
-      say(item.starred ? "已收藏这句话" : "已取消收藏");
-    });
-
-    const copy = document.createElement("button");
-    copy.type = "button";
-    copy.className = "slip-btn slip-copy";
-    copy.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>`;
-    copy.setAttribute("aria-label", "复制这一句");
-    copy.title = "复制";
-    copy.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(item.text);
-        say("已复制到剪贴板");
-      } catch {
-        say("复制失败，请手动选中复制");
-      }
-    });
-
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "slip-btn slip-del";
-    del.textContent = "×";
-    del.setAttribute("aria-label", "删除这一句");
-    del.title = "删除";
-    del.addEventListener("click", () => {
-      if (del.dataset.armed === "true") {
-        const idx = state.notes.findIndex((n) => n.id === item.id);
-        const removed = idx >= 0 ? state.notes[idx] : item;
-        state.notes = state.notes.filter((n) => n.id !== item.id);
-        save();
-        renderNotes();
-        say("删掉了一句", {
-          actionLabel: "撤销",
-          onAction: () => {
-            if (state.notes.some((n) => n.id === removed.id)) return;
-            const next = [...state.notes];
-            next.splice(Math.min(Math.max(0, idx), next.length), 0, removed);
-            state.notes = next.slice(0, NOTE_LIMIT);
-            save();
-            renderNotes();
-            say("已放回抽屉");
-          },
-        });
-        return;
-      }
-      del.dataset.armed = "true";
-      del.textContent = "删除？";
-      del.setAttribute("aria-label", "再点一次确认删除");
-      window.setTimeout(() => {
-        if (!del.isConnected) return;
-        delete del.dataset.armed;
-        del.textContent = "×";
-        del.setAttribute("aria-label", "删除这一句");
-      }, 2600);
-    });
-
-    actions.append(star, copy, del);
-    li.append(text, meta, actions);
-    return li;
-  }
-
-  function downloadFile(content, filename, mimeType) {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-  }
-
-  function exportNotes() {
-    if (!state.notes.length) {
-      say("抽屉里还没有句子");
-      return;
-    }
-    const today = realParts().key;
-    const lines = [...state.notes].reverse().map((item) => {
-      const temp = item.temp == null || Number.isNaN(Number(item.temp)) ? "" : ` ${Math.round(Number(item.temp))}°`;
-      const star = item.starred ? "★" : "";
-      const head = [star, item.date, item.city, item.weather ? `${item.weather}${temp}` : ""].filter(Boolean).join("  ");
-      return `${head}\n${item.text}`;
-    });
-    downloadFile(`窗台 · 飞出去的句子\n\n${lines.join("\n\n")}\n`, `窗台句子-${today}.txt`, "text/plain;charset=utf-8");
-    say("句子已经导出");
-  }
-
-  function exportBackup() {
-    const today = realParts().key;
-    const payload = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      city: state.city,
-      plant: state.plant,
-      notes: state.notes,
-    };
-    downloadFile(JSON.stringify(payload, null, 2) + "\n", `窗台备份-${today}.json`, "application/json;charset=utf-8");
-    say("已导出 JSON 备份");
-  }
-
-  async function importBackup() {
-    const file = backupFileInput?.files?.[0];
-    if (!file) return;
-    backupFileInput.value = "";
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      if (!parsed || typeof parsed !== "object" || (!Array.isArray(parsed.notes) && !parsed.plant)) {
-        throw new Error("invalid");
-      }
-      let added = 0;
-      if (Array.isArray(parsed.notes)) {
-        const seenIds = new Set(state.notes.map((n) => n.id));
-        const seenKeys = new Set(state.notes.map((n) => `${n.date || ""}|${n.text}`));
-        const incoming = parsed.notes.filter((n) => n && typeof n.text === "string" && n.text.trim());
-        const merged = [...state.notes];
-        for (const item of incoming) {
-          const cleanText = item.text.trim().slice(0, 80);
-          const dedupeKey = `${item.date || ""}|${cleanText}`;
-          if ((item.id && seenIds.has(item.id)) || seenKeys.has(dedupeKey)) continue;
-          merged.push({
-            id: typeof item.id === "string" && item.id ? item.id : `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            text: cleanText,
-            date: typeof item.date === "string" ? item.date : "",
-            weather: typeof item.weather === "string" ? item.weather : "",
-            temp: num(item.temp),
-            city: typeof item.city === "string" ? item.city : "",
-            starred: Boolean(item.starred),
-          });
-          seenKeys.add(dedupeKey);
-          added += 1;
-        }
-        merged.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-        state.notes = merged.slice(0, NOTE_LIMIT);
-      }
-      if (parsed.plant && typeof parsed.plant === "object") {
-        const inDate = typeof parsed.plant.lastWatered === "string" ? parsed.plant.lastWatered : null;
-        const inStreak = Number.isFinite(Number(parsed.plant.streak)) ? Math.max(0, Number(parsed.plant.streak)) : 0;
-        const curDate = state.plant.lastWatered || "";
-        if (inDate && (!curDate || inDate > curDate || (inDate === curDate && inStreak > (state.plant.streak || 0)))) {
-          state.plant = { lastWatered: inDate, streak: inStreak };
-        }
-      }
-      save();
-      plantKey = "";
-      renderPlant(realParts().key);
-      renderNotes();
-      say(added ? `已恢复备份，合并了 ${added} 条句子` : "备份已核对，没有新增句子");
-    } catch {
-      say("备份文件格式不对，无法读取");
-    }
-  }
-
   function setCurtain(open, persist = true) {
     if (persist) {
       state.curtain = open ? "open" : "closed";
@@ -1320,174 +1152,6 @@ function init() {
     }
     renderScene();
     renderWeatherPanel();
-  }
-
-  function weatherIcon(kind) {
-    const svg = document.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS(SVG_NS, "use");
-    use.setAttribute("href", `#wx-${kind}`);
-    svg.append(use);
-    return svg;
-  }
-
-  function span(className, text) {
-    const el = document.createElement("span");
-    el.className = className;
-    el.textContent = text;
-    return el;
-  }
-
-  function clockText(minutes) {
-    if (minutes == null) return "—";
-    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-  }
-
-  function renderSunbar(parts) {
-    if (!wxSunbar) return;
-    const prog = daylightProgress(parts.minutes, scene.sunrise, scene.sunset);
-    if (!prog) {
-      wxSunbar.hidden = true;
-      return;
-    }
-    wxSunbar.hidden = false;
-    const pct = (prog.ratio * 100).toFixed(1);
-    const statusText =
-      prog.state === "before"
-        ? "天还没亮"
-        : prog.state === "after"
-          ? "已经日落"
-          : `白昼 ${prog.hours} 小时 ${prog.minutes} 分`;
-    wxSunbar.innerHTML =
-      `<div class="sunbar-meta"><span>日出 ${clockText(scene.sunrise)}</span><span>${statusText}</span><span>日落 ${clockText(scene.sunset)}</span></div>` +
-      `<div class="sunbar-track"><i class="sunbar-fill" style="width:${pct}%"></i><b class="sunbar-dot" data-state="${prog.state}" style="left:${pct}%"></b></div>`;
-  }
-
-  function renderWeatherPanel() {
-    const parts = realParts();
-    const kind = scene.kind;
-    const temp = scene.temp == null ? "" : ` ${Math.round(scene.temp)}°`;
-    let head = `${state.city.name} · ${weatherLabel(kind)}${temp} · ${pad(parts.hour)}:${pad(parts.minute)}`;
-    if (scene.failed) head = scene.temp == null ? `${state.city.name} · 天气暂时没更新` : `${state.city.name} · 下面还是上次看到的天气`;
-    setText(wxHead, head);
-
-    const dir = windDirection(scene.windDir);
-    const tiles = [
-      ["体感", scene.apparent == null ? "—" : `${Math.round(scene.apparent)}°`],
-      ["湿度", scene.humidity == null ? "—" : `${Math.round(scene.humidity)}%`],
-      ["风", scene.wind == null ? "—" : `${dir ? `${dir}风` : "风"} ${windLevel(scene.wind)} 级`],
-      ["气压", scene.pressure == null ? "—" : `${Math.round(scene.pressure)} hPa`],
-      ["降水", scene.precip == null ? "—" : `${scene.precip.toFixed(1)} mm`],
-      ["月相", moonPhaseName(moonPhase(new Date()))],
-    ];
-    wxNow.replaceChildren(
-      ...tiles.map(([label, value]) => {
-        const cell = document.createElement("div");
-        const dt = document.createElement("dt");
-        dt.textContent = label;
-        const dd = document.createElement("dd");
-        dd.textContent = value;
-        cell.append(dt, dd);
-        return cell;
-      }),
-    );
-    renderSunbar(parts);
-    renderHourly();
-    renderDaily();
-    setText(wxNote, scene.failed ? "网络没连上，窗外先按上次看到的样子画着。" : "逐时和逐日预报同样来自 Open-Meteo。");
-    wxRetry.hidden = !scene.failed;
-  }
-
-  function renderHourly() {
-    const hours = scene.hourly;
-    if (!hours.length) {
-      const empty = document.createElement("p");
-      empty.className = "empty";
-      empty.textContent = "还没有逐时预报。";
-      wxHourly.replaceChildren(empty);
-      return;
-    }
-    const width = 660;
-    const height = 178;
-    const left = 30;
-    const right = 30;
-    const top = 72;
-    const bottom = 134;
-    const validTemps = hours.map((hour) => hour.temp).filter((t) => t != null);
-    const fallbackTemp = validTemps.length ? validTemps.reduce((a, b) => a + b, 0) / validTemps.length : 0;
-    const temps = hours.map((hour) => hour.temp ?? fallbackTemp);
-    const min = Math.min(...temps);
-    const max = Math.max(...temps);
-    const span = Math.max(2, max - min);
-    const step = (width - left - right) / Math.max(1, hours.length - 1);
-    const f = (value) => value.toFixed(1);
-    const points = temps.map((temp, index) => [left + index * step, bottom - ((temp - min) / span) * (bottom - top)]);
-    let line = `M${f(points[0][0])} ${f(points[0][1])}`;
-    for (let i = 1; i < points.length; i += 1) {
-      const [x0, y0] = points[i - 1];
-      const [x1, y1] = points[i];
-      const cx = f((x0 + x1) / 2);
-      line += ` C${cx} ${f(y0)}, ${cx} ${f(y1)}, ${f(x1)} ${f(y1)}`;
-    }
-    const first = points[0];
-    const last = points[points.length - 1];
-    const area = `${line} L${f(last[0])} ${bottom + 24} L${f(first[0])} ${bottom + 24} Z`;
-    let marks = "";
-    hours.forEach((hour, index) => {
-      const [x, y] = points[index];
-      const label = hour.temp == null ? "" : `${Math.round(hour.temp)}°`;
-      marks += `<use href="#wx-${weatherKind(hour.code)}" x="${f(x - 11)}" y="8" width="22" height="22"/>`;
-      if (hour.pop != null && hour.pop >= 20) {
-        marks += `<text x="${f(x)}" y="44" text-anchor="middle" font-size="10" fill="#3d6ea6">${Math.round(hour.pop)}%</text>`;
-      }
-      marks += `<circle cx="${f(x)}" cy="${f(y)}" r="4.2" fill="#fffaf0" stroke="#b8573f" stroke-width="2"/>`;
-      marks += `<text x="${f(x)}" y="${f(y - 11)}" text-anchor="middle" font-size="12" fill="#5c3d24">${label}</text>`;
-      marks += `<text x="${f(x)}" y="${bottom + 38}" text-anchor="middle" font-size="11" fill="#7a8171">${hourLabel(hour.time, index)}</text>`;
-    });
-    wxHourly.innerHTML =
-      `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="接下来 ${hours.length} 小时的温度与天气">` +
-      `<path d="${area}" fill="url(#temp-fill)"/>` +
-      `<path d="${line}" fill="none" stroke="#b8573f" stroke-width="3" stroke-linecap="round" filter="url(#rough-fine)"/>` +
-      marks +
-      "</svg>";
-  }
-
-  function renderDaily() {
-    const days = scene.daily;
-    const today = realParts().key;
-    if (!days.length) {
-      const empty = document.createElement("p");
-      empty.className = "empty";
-      empty.textContent = "还没有逐日预报。";
-      wxDaily.replaceChildren(empty);
-      return;
-    }
-    const mins = days.map((day) => day.min).filter((v) => v != null);
-    const maxs = days.map((day) => day.max).filter((v) => v != null);
-    const low = mins.length ? Math.min(...mins) : 0;
-    const high = maxs.length ? Math.max(...maxs) : low + 1;
-    const range = Math.max(1, high - low);
-    wxDaily.replaceChildren(
-      ...days.map((day) => {
-        const li = document.createElement("li");
-        const bar = document.createElement("span");
-        bar.className = "d-bar";
-        const fill = document.createElement("i");
-        fill.style.setProperty("--a", (((day.min ?? low) - low) / range).toFixed(3));
-        fill.style.setProperty("--b", (((day.max ?? high) - low) / range).toFixed(3));
-        bar.append(fill);
-        li.append(
-          span("d-day", weekdayLabel(day.date, today)),
-          weatherIcon(weatherKind(day.code)),
-          span("d-pop", day.pop != null && day.pop >= 20 ? `${Math.round(day.pop)}%` : ""),
-          span("d-min", day.min == null ? "—" : `${Math.round(day.min)}°`),
-          bar,
-          span("d-max", day.max == null ? "—" : `${Math.round(day.max)}°`),
-        );
-        return li;
-      }),
-    );
   }
 
   /* Cities */

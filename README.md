@@ -38,6 +38,7 @@
 | `W` | 打开抽屉（天气） |
 | `S` | 声音开关 |
 | `F` | 只看窗外 |
+| `?` | 查看全部快捷键 |
 | `Esc` | 关闭抽屉、弹窗或退出「只看窗外」 |
 
 ## 本地打开
@@ -64,7 +65,7 @@ python3 -m http.server 8765
 ## 文件
 
 - `index.html`、`styles.css`、`app.js`：页面入口、样式与主界面控制器。
-- `src/`：原生 ES 模块（`constants.js` 配置常量、`utils.js` 天文/天气/植物纯函数、`audio.js` 程序化环境声与交互音效、`weather.js` Open-Meteo 请求与缓存）。
+- `src/`：原生 ES 模块（`constants.js` 配置常量、`utils.js` 天文/天气/植物纯函数、`audio.js` 程序化环境声与交互音效、`weather.js` Open-Meteo 请求与缓存、`weather-panel.js` 抽屉天气视图、`notes.js` 抽屉句子管理与备份）。
 - `manifest.webmanifest`、`sw.js`：PWA 应用清单与离线优先 Service Worker。
 - `views/`：窗外画作（`day` `dusk` `night` `fog` `rain` `snow`）、窗台静物（植物、猫、杯子，背景已抠净）和画框笔触纹理。
 - `.github/workflows/pages.yml`：推送到 `main` 后发布到 GitHub Pages。

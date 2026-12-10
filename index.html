@@ -359,7 +359,7 @@
 
           <div class="sill-actions">
             <button type="button" class="texty" id="curtain-toggle">合上窗帘</button>
-            <p class="sill-hint"><kbd>N</kbd> 写一句　<kbd>C</kbd> 换城市　<kbd>L</kbd> 台灯　<kbd>D</kbd> 抽屉　<kbd>W</kbd> 天气　<kbd>F</kbd> 专注</p>
+            <button type="button" class="sill-hint" id="shortcuts-trigger" title="查看全部快捷键（?）"><kbd>N</kbd> 写一句　<kbd>C</kbd> 换城市　<kbd>L</kbd> 台灯　<kbd>D</kbd> 抽屉　<kbd>W</kbd> 天气　<kbd>F</kbd> 专注　<kbd>?</kbd> 更多</button>
             <button type="button" class="texty" id="drawer-button" aria-expanded="false" aria-controls="drawer">抽屉</button>
           </div>
         </div>
@@ -413,7 +413,10 @@
           <p class="wx-head" id="wx-head"></p>
           <dl class="wx-now" id="wx-now"></dl>
           <div class="wx-sunbar" id="wx-sunbar" hidden></div>
-          <h3 class="wx-title">接下来 12 小时</h3>
+          <div class="wx-title-row">
+            <h3 class="wx-title">接下来 12 小时</h3>
+            <span class="wx-hourly-detail" id="wx-hourly-detail" aria-live="polite"></span>
+          </div>
           <div class="hourly-scroll" id="wx-hourly"></div>
           <h3 class="wx-title">未来 5 天</h3>
           <ol class="wx-daily" id="wx-daily"></ol>
@@ -469,6 +472,31 @@
           <span>使用这里的位置</span>
         </button>
         <button type="button" class="paint ghost" id="city-close">关闭</button>
+      </div>
+    </dialog>
+
+    <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+      <div class="dialog-head">
+        <h2 id="shortcuts-title">键盘快捷键</h2>
+        <button type="button" class="drawer-close" id="shortcuts-x" aria-label="关闭快捷键窗口">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <dl class="shortcut-list">
+        <div><dt><kbd>N</kbd></dt><dd>聚焦便笺，写一句今天</dd></div>
+        <div><dt><kbd>⌘</kbd> / <kbd>Ctrl</kbd> + <kbd>↵</kbd></dt><dd>折成纸飞机飞出去</dd></div>
+        <div><dt><kbd>C</kbd></dt><dd>换一个城市</dd></div>
+        <div><dt><kbd>L</kbd></dt><dd>台灯开关</dd></div>
+        <div><dt><kbd>V</kbd></dt><dd>窗景试看与音量设置</dd></div>
+        <div><dt><kbd>D</kbd></dt><dd>打开抽屉（句子）</dd></div>
+        <div><dt><kbd>W</kbd></dt><dd>打开抽屉（天气）</dd></div>
+        <div><dt><kbd>S</kbd></dt><dd>环境声开关</dd></div>
+        <div><dt><kbd>F</kbd></dt><dd>只看窗外（专注模式）</dd></div>
+        <div><dt><kbd>?</kbd></dt><dd>打开或关闭快捷键说明</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>关闭抽屉、弹窗或退出专注</dd></div>
+      </dl>
+      <div class="dialog-actions">
+        <button type="button" class="paint ghost" id="shortcuts-close">知道了</button>
       </div>
     </dialog>
 
