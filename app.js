@@ -3,10 +3,7 @@ import {
   GROW,
   MOON,
   NOTE_LIMIT,
-  PLANE_SVG,
-  QUICK_CITIES,
-  SHANGHAI,
-  STORAGE_KEY,
+  NOTICES,
 } from "./src/constants.js";
 import {
   cityDateParts,
@@ -31,16 +28,14 @@ import {
   windDirection,
   windLevel,
 } from "./src/utils.js";
+import { cityKey, loadState, readPreview, saveState, subscribeStateSync } from "./src/state.js";
 import { createAmbientAudio } from "./src/audio.js";
-import {
-  fetchForecast,
-  readWeatherCache,
-  reverseGeocode,
-  searchCitiesApi,
-  writeWeatherCache,
-} from "./src/weather.js";
+import { fetchForecast, readWeatherCache, writeWeatherCache } from "./src/weather.js";
 import { createWeatherPanel } from "./src/weather-panel.js";
 import { createNotesController } from "./src/notes.js";
+import { createCityController } from "./src/city.js";
+import { createWindowEffects } from "./src/effects.js";
+import { exportPostcard } from "./src/postcard.js";
 
 export * from "./src/utils.js";
 
@@ -50,61 +45,6 @@ function asset(path) {
   if (!build || build.startsWith("__BUILD")) return `./${clean}`;
   if (location.hostname.indexOf("jsdelivr.net") !== -1) return `./${clean}`;
   return `https://cdn.jsdelivr.net/gh/ceifly/windowsill@${build}/${clean}`;
-}
-
-function defaultState() {
-  return {
-    city: { ...SHANGHAI },
-    recent: [],
-    curtain: "open",
-    sound: false,
-    volume: 65,
-    lamp: "auto",
-    showCat: true,
-    draft: "",
-    plant: { lastWatered: null, streak: 0 },
-    notes: [],
-  };
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    const base = defaultState();
-    const notes = Array.isArray(parsed.notes) ? parsed.notes.filter((note) => note && typeof note.text === "string").slice(0, NOTE_LIMIT) : [];
-    const recent = Array.isArray(parsed.recent) ? parsed.recent.filter((city) => city && typeof city.name === "string" && Number.isFinite(Number(city.latitude))).slice(0, 6) : [];
-    const volume = Number.isFinite(Number(parsed.volume)) ? Math.min(100, Math.max(0, Number(parsed.volume))) : 65;
-    const lamp = parsed.lamp === "on" || parsed.lamp === "off" ? parsed.lamp : "auto";
-    return {
-      ...base,
-      ...parsed,
-      city: { ...base.city, ...(parsed.city || {}) },
-      plant: { ...base.plant, ...(parsed.plant || {}) },
-      recent,
-      curtain: parsed.curtain === "closed" ? "closed" : "open",
-      sound: Boolean(parsed.sound),
-      volume,
-      lamp,
-      showCat: parsed.showCat !== false,
-      draft: typeof parsed.draft === "string" ? parsed.draft.slice(0, 80) : "",
-      notes,
-    };
-  } catch {
-    return defaultState();
-  }
-}
-
-function readPreview() {
-  const params = new URLSearchParams(location.search);
-  const hour = params.has("hour") ? Number(params.get("hour")) : null;
-  const minute = params.has("minute") ? Number(params.get("minute")) : 0;
-  const code = params.has("code") ? Number(params.get("code")) : null;
-  const moon = params.has("moon") ? Number(params.get("moon")) : null;
-  const cat = params.get("cat") === "1";
-  const active = (hour !== null && !Number.isNaN(hour)) || (code !== null && !Number.isNaN(code)) || (moon !== null && !Number.isNaN(moon)) || cat;
-  return { active, hour, minute, code, moon, cat };
 }
 
 function registerServiceWorker() {
@@ -155,13 +95,9 @@ function init() {
     getState: () => state,
     getScene: () => scene,
   });
-  let searchToken = 0;
-  let searchTimer = 0;
-  let searchAbort = null;
   let weatherToken = 0;
   let weatherAbort = null;
   let paintingToken = 0;
-  let flashTimer = 0;
   let toastTimer = 0;
   let toastHideTimer = 0;
   let cupWarmUntil = 0;
@@ -173,6 +109,8 @@ function init() {
   let lastOpener = null;
   let plantKey = "";
   let lastKind = "";
+  let lastPhase = "";
+  let noticeOffset = 0;
 
   const $ = (selector) => document.querySelector(selector);
   const themeMeta = $('meta[name="theme-color"]');
@@ -268,6 +206,32 @@ function init() {
   const toast = $("#toast");
   const previewFlag = $("#preview-flag");
 
+  const effects = createWindowEffects({
+    els: { pane, stars, rain, snow, flash, bolt, plantWrap },
+    getScene: () => scene,
+    reduceMotion,
+    onThunder: () => audio.rumble(),
+  });
+
+  const cityCtrl = createCityController({
+    els: {
+      dialog,
+      cityInput,
+      cityInputClear,
+      cityResults,
+      cityMessage,
+      cityQuick,
+      cityRecent,
+      cityRecentBlock,
+      locateButton,
+      cityClose,
+      cityX,
+    },
+    getState: () => state,
+    save,
+    onChooseCity: onCityChosen,
+  });
+
   const notesCtrl = createNotesController({
     els: { drawerStat, filterStarred, noteSearch, drawerList, drawerEmpty, drawerButton, backupFileInput },
     getState: () => state,
@@ -279,6 +243,19 @@ function init() {
     onPlantRestored: () => {
       plantKey = "";
       renderPlant(realParts().key);
+    },
+    onSavePostcard: async (item) => {
+      say("正在印制明信片…");
+      try {
+        await exportPostcard(item, {
+          paintingSrc: asset(`./views/${shownPainting}.jpg`),
+          paintingTitleText: paintingTitle(scene.phase, scene.kind),
+          phase: scene.phase,
+        });
+        say("明信片已经保存");
+      } catch {
+        say("明信片导出失败，请稍后重试");
+      }
     },
   });
   const renderNotes = () => notesCtrl.render();
@@ -293,7 +270,22 @@ function init() {
   });
   const renderWeatherPanel = () => weatherPanel.render();
 
-  makeStars();
+  subscribeStateSync((synced) => {
+    const cityChanged = cityKey(synced.city) !== cityKey(state.city);
+    state = synced;
+    plantKey = "";
+    volumeSlider.value = String(state.volume);
+    setCurtain(state.curtain !== "closed", false);
+    updateSoundButton();
+    syncSceneControls();
+    renderNotes();
+    cityCtrl.renderLists();
+    renderScene();
+    if (cityChanged) loadWeather(true);
+  });
+
+  effects.makeStars();
+  effects.bindParallax();
   pane.dataset.painting = shownPainting;
   drawer.inert = true;
   if (state.draft) note.value = state.draft;
@@ -305,7 +297,7 @@ function init() {
   syncSceneControls();
   renderScene();
   renderNotes();
-  renderCityLists();
+  cityCtrl.renderLists();
   loadWeather(true);
 
   if (state.sound) {
@@ -327,17 +319,23 @@ function init() {
     const hidden = document.visibilityState !== "visible";
     document.body.classList.toggle("is-hidden", hidden);
     if (hidden) {
-      window.clearTimeout(flashTimer);
+      effects.pause();
       audio.pauseBackground();
       return;
     }
     renderScene();
-    scheduleFlash(true);
+    effects.resume();
     audio.scheduleBirds();
     if (Date.now() - scene.updated > 9 * 60 * 1000) loadWeather();
   });
   window.addEventListener("online", () => {
     if (scene.failed || scene.stale) loadWeather(true);
+  });
+
+  notice.title = "点一下换一条留意";
+  notice.addEventListener("click", () => {
+    noticeOffset = (noticeOffset + 1) % NOTICES.length;
+    renderScene();
   });
 
   soundButton.addEventListener("click", toggleSound);
@@ -429,7 +427,7 @@ function init() {
     renderNotes();
     audio.playPaperWhoosh();
     say("这句话折成纸飞机飞出去了");
-    if (!reduceMotion()) fly(form, pane);
+    effects.fly(form, pane);
   });
 
   waterButton.addEventListener("click", () => {
@@ -440,7 +438,7 @@ function init() {
     plantKey = "";
     renderPlant(today);
     if (!next.changed) return;
-    drip();
+    effects.drip();
     audio.playWaterDrop();
     plantWrap.classList.add("just-watered");
     window.setTimeout(() => plantWrap.classList.remove("just-watered"), 1300);
@@ -511,55 +509,7 @@ function init() {
     loadWeather(true);
   });
 
-  cityButton.addEventListener("click", openCity);
-  cityClose.addEventListener("click", () => dialog.close());
-  cityX.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-  cityInput.addEventListener("input", () => {
-    window.clearTimeout(searchTimer);
-    const query = cityInput.value.trim();
-    cityInputClear.hidden = !cityInput.value;
-    if (!query) {
-      cityResults.replaceChildren();
-      cityMessage.textContent = "";
-      return;
-    }
-    searchTimer = window.setTimeout(() => searchCities(query), 280);
-  });
-  cityInputClear.addEventListener("click", () => {
-    cityInput.value = "";
-    cityInputClear.hidden = true;
-    cityResults.replaceChildren();
-    cityMessage.textContent = "";
-    cityInput.focus();
-  });
-  cityInput.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
-    if (event.key === "Enter") {
-      event.preventDefault();
-      const first = cityResults.querySelector("button");
-      if (first) first.click();
-    } else if (event.key === "ArrowDown") {
-      const first = cityResults.querySelector("button");
-      if (first) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-  });
-  cityResults.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const buttons = [...cityResults.querySelectorAll("button")];
-    const index = buttons.indexOf(document.activeElement);
-    if (index < 0) return;
-    event.preventDefault();
-    const next = event.key === "ArrowDown" ? buttons[index + 1] : buttons[index - 1];
-    if (next) next.focus();
-    else if (event.key === "ArrowUp") cityInput.focus();
-  });
-  locateButton.addEventListener("click", locate);
+  cityButton.addEventListener("click", cityCtrl.open);
 
   shortcutsTrigger?.addEventListener("click", () => shortcutsDialog?.showModal());
   shortcutsClose?.addEventListener("click", () => shortcutsDialog?.close());
@@ -597,7 +547,7 @@ function init() {
       note.focus();
     } else if (key === "c") {
       event.preventDefault();
-      openCity();
+      cityCtrl.open();
     } else if (key === "d") {
       event.preventDefault();
       setDrawer(!drawer.classList.contains("open") || drawerTab !== "notes", "notes");
@@ -620,11 +570,7 @@ function init() {
   });
 
   function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* storage full or blocked: keep working in memory */
-    }
+    saveState(state);
   }
 
   function say(text, options = {}) {
@@ -758,10 +704,6 @@ function init() {
     return scene.code == null ? 1 : scene.code;
   }
 
-  function cityKey(city) {
-    return `${Number(city.latitude).toFixed(2)},${Number(city.longitude).toFixed(2)}`;
-  }
-
   function renderScene() {
     const parts = viewParts();
     const code = effectiveCode();
@@ -809,15 +751,20 @@ function init() {
     moon.toggleAttribute("hidden", !showMoon);
     if (showMoon) moon.style.setProperty("--moon-x", (MOON.x + moonShadowShift(moonValue, MOON.r)).toFixed(1));
 
-    ensureWeather(kind);
-    if (kind !== lastKind) {
+    effects.ensureWeather(kind);
+    if (kind !== lastKind || phase !== lastPhase) {
       lastKind = kind;
-      scheduleFlash(true);
+      lastPhase = phase;
+      effects.scheduleFlash(true);
+      effects.scheduleMeteor(true);
     }
     const isMorning = phase === "dawn" || (phase === "day" && parts.hour < 10);
     cup.dataset.steam = isMorning || Date.now() < cupWarmUntil ? "on" : "off";
     cat.hidden = !(state.showCat || preview.cat);
-    setText(notice, `今日留意：${dailyNotice(parts.key)}`);
+    const noticeBase = dailyNotice(parts.key);
+    const baseIdx = NOTICES.indexOf(noticeBase);
+    const noticeText = noticeOffset && baseIdx >= 0 ? NOTICES[(baseIdx + noticeOffset) % NOTICES.length] : noticeBase;
+    setText(notice, `今日留意：${noticeText}`);
     renderPlaque(parts, kind, showMoon ? moonPhaseName(moonValue) : "");
     renderCityButton();
     renderPlant(realParts().key);
@@ -998,88 +945,6 @@ function init() {
     }
   }
 
-  function ensureWeather(kind) {
-    if (pane.dataset.bits === kind) return;
-    pane.dataset.bits = kind;
-    rain.replaceChildren();
-    snow.replaceChildren();
-    const quiet = reduceMotion();
-    if (kind === "rain" || kind === "thunder") fillDrops(rain, quiet ? 18 : 46, "drop", quiet);
-    if (kind === "snow") fillDrops(snow, quiet ? 16 : 38, "flake", quiet);
-  }
-
-  function fillDrops(container, amount, className, quiet) {
-    for (let i = 0; i < amount; i += 1) {
-      const drop = document.createElement("i");
-      drop.style.left = `${(Math.random() * 104 - 2).toFixed(1)}%`;
-      if (className === "drop") {
-        drop.style.setProperty("--w", `${(1.6 + Math.random() * 2.2).toFixed(1)}px`);
-        drop.style.setProperty("--h", `${Math.round(30 + Math.random() * 44)}px`);
-        drop.style.setProperty("--o", (0.4 + Math.random() * 0.45).toFixed(2));
-      } else {
-        drop.style.setProperty("--s", `${(4 + Math.random() * 6).toFixed(1)}px`);
-        drop.style.setProperty("--dx", `${Math.round(Math.random() * 44 - 22)}px`);
-        drop.style.setProperty("--o", (0.6 + Math.random() * 0.4).toFixed(2));
-      }
-      if (quiet) {
-        drop.style.top = `${(Math.random() * 100).toFixed(1)}%`;
-        drop.style.animation = "none";
-        if (className === "drop") drop.style.transform = "rotate(13deg)";
-      } else {
-        const duration = className === "flake" ? 7 + Math.random() * 7 : 0.8 + Math.random() * 0.9;
-        drop.style.setProperty("--d", `${duration.toFixed(2)}s`);
-        drop.style.setProperty("--delay", `${(-Math.random() * 9).toFixed(2)}s`);
-      }
-      container.appendChild(drop);
-    }
-  }
-
-  function makeStars() {
-    for (let i = 0; i < 16; i += 1) {
-      const star = document.createElement("i");
-      let left = 4 + Math.random() * 92;
-      let top = 3 + Math.random() * 30;
-      if (left > 58 && left < 76 && top < 22) top += 20;
-      star.style.left = `${left.toFixed(1)}%`;
-      star.style.top = `${top.toFixed(1)}%`;
-      star.style.setProperty("--s", `${(2.2 + Math.random() * 2).toFixed(1)}px`);
-      star.style.setProperty("--o", (0.45 + Math.random() * 0.5).toFixed(2));
-      star.style.setProperty("--d", `${(3 + Math.random() * 4).toFixed(1)}s`);
-      star.style.setProperty("--delay", `${(-Math.random() * 6).toFixed(1)}s`);
-      stars.appendChild(star);
-    }
-  }
-
-  function fly(fromEl, toEl) {
-    const plane = document.createElement("div");
-    plane.className = "plane";
-    plane.innerHTML = PLANE_SVG;
-    document.body.appendChild(plane);
-    const from = fromEl.getBoundingClientRect();
-    const to = toEl.getBoundingClientRect();
-    const animation = plane.animate(
-      [
-        { transform: `translate(${from.left + from.width / 2}px, ${from.top}px) rotate(-12deg) scale(1)`, opacity: 1 },
-        { transform: `translate(${to.left + to.width * 0.42}px, ${to.top + to.height * 0.32}px) rotate(-22deg) scale(0.8)`, opacity: 1, offset: 0.5 },
-        { transform: `translate(${to.right - 40}px, ${to.top + 20}px) rotate(18deg) scale(0.3)`, opacity: 0 },
-      ],
-      { duration: 1200, easing: "ease-in-out", fill: "forwards" },
-    );
-    animation.onfinish = () => plane.remove();
-  }
-
-  function drip() {
-    if (reduceMotion()) return;
-    for (let i = 0; i < 7; i += 1) {
-      const drop = document.createElement("i");
-      drop.className = "drip";
-      drop.style.left = `${(22 + Math.random() * 38).toFixed(1)}%`;
-      drop.style.animationDelay = `${(i * 0.09 + Math.random() * 0.08).toFixed(2)}s`;
-      plantWrap.append(drop);
-      window.setTimeout(() => drop.remove(), 1600);
-    }
-  }
-
   /* Weather */
   function applyWeather(data, key) {
     const current = data.current || {};
@@ -1154,86 +1019,7 @@ function init() {
     renderWeatherPanel();
   }
 
-  /* Cities */
-  function renderCityLists() {
-    const current = cityKey(state.city);
-    const chip = (city) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "chip";
-      button.textContent = city.name;
-      if (cityKey(city) === current) button.setAttribute("aria-current", "true");
-      button.addEventListener("click", () => chooseCity(city));
-      return button;
-    };
-    cityQuick.replaceChildren(...QUICK_CITIES.map(chip));
-    const recent = state.recent.filter((city) => cityKey(city) !== current).slice(0, 5);
-    cityRecent.replaceChildren(...recent.map(chip));
-    cityRecentBlock.hidden = recent.length === 0;
-  }
-
-  function openCity() {
-    cityInput.value = "";
-    cityInputClear.hidden = true;
-    cityResults.replaceChildren();
-    cityMessage.textContent = "";
-    renderCityLists();
-    dialog.showModal();
-    cityInput.focus();
-  }
-
-  async function searchCities(query) {
-    if (searchAbort) searchAbort.abort();
-    const controller = new AbortController();
-    searchAbort = controller;
-    const token = ++searchToken;
-    try {
-      const data = await searchCitiesApi(query, controller);
-      if (token !== searchToken) return;
-      const cities = data.results || [];
-      cityResults.replaceChildren();
-      cityMessage.textContent = cities.length ? "" : "找不到这座城市";
-      for (const result of cities) {
-        const button = document.createElement("button");
-        button.type = "button";
-        const admin = result.admin1 || "";
-        const bits = [result.name];
-        if (admin && !admin.startsWith(result.name)) bits.push(admin);
-        if (result.country) bits.push(result.country);
-        button.textContent = bits.join(" · ");
-        button.addEventListener("click", () => {
-          chooseCity({
-            name: result.name,
-            admin1: admin,
-            country: result.country || "",
-            latitude: result.latitude,
-            longitude: result.longitude,
-            timezone: result.timezone || "auto",
-          });
-        });
-        cityResults.append(button);
-      }
-    } catch {
-      if (token !== searchToken) return;
-      cityMessage.textContent = "暂时搜不到城市";
-    }
-  }
-
-  function chooseCity(city) {
-    const next = {
-      name: city.name,
-      admin1: city.admin1 || "",
-      country: city.country || "",
-      latitude: city.latitude,
-      longitude: city.longitude,
-      timezone: city.timezone && city.timezone !== "auto" ? city.timezone : "Asia/Shanghai",
-    };
-    if (cityKey(next) !== cityKey(state.city)) {
-      state.recent = [state.city, ...state.recent.filter((item) => cityKey(item) !== cityKey(next))].slice(0, 6);
-    }
-    state.city = next;
-    save();
-    if (dialog.open) dialog.close();
+  function onCityChosen(next) {
     scene.key = "";
     scene.temp = null;
     scene.code = null;
@@ -1255,64 +1041,5 @@ function init() {
     renderCityButton();
     say(`现在看着${next.name}的窗外`);
     loadWeather(true);
-  }
-
-  function locate() {
-    if (!navigator.geolocation) {
-      cityMessage.textContent = "这台浏览器不能定位";
-      return;
-    }
-    cityMessage.textContent = "正在看你在哪里…";
-    locateButton.disabled = true;
-    const done = () => {
-      locateButton.disabled = false;
-    };
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        try {
-          const data = await reverseGeocode(latitude, longitude);
-          const raw = data.city || data.locality || data.principalSubdivision || "我的位置";
-          chooseCity({
-            name: String(raw).replace(/市$/, "") || "我的位置",
-            admin1: data.principalSubdivision || "",
-            country: data.countryName || "",
-            latitude,
-            longitude,
-            timezone: "auto",
-          });
-        } catch {
-          chooseCity({ name: "我的位置", admin1: "", country: "", latitude, longitude, timezone: "auto" });
-        }
-        done();
-      },
-      () => {
-        cityMessage.textContent = "没有得到位置许可";
-        done();
-      },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 },
-    );
-  }
-
-  /* Lightning */
-  function scheduleFlash(first) {
-    window.clearTimeout(flashTimer);
-    if (scene.kind !== "thunder" || reduceMotion() || document.visibilityState !== "visible") return;
-    const wait = first ? 1200 + Math.random() * 2400 : 4500 + Math.random() * 9000;
-    flashTimer = window.setTimeout(() => {
-      strike();
-      scheduleFlash(false);
-    }, wait);
-  }
-
-  function strike() {
-    const x = 16 + Math.random() * 68;
-    pane.style.setProperty("--bolt-x", `${x.toFixed(1)}%`);
-    flash.classList.remove("on");
-    bolt.classList.remove("on");
-    void flash.getBoundingClientRect();
-    flash.classList.add("on");
-    bolt.classList.add("on");
-    audio.rumble();
   }
 }

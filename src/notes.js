@@ -44,6 +44,7 @@ export function createNotesController({
   say,
   setText,
   onPlantRestored,
+  onSavePostcard,
 }) {
   const { drawerStat, filterStarred, noteSearch, drawerList, drawerEmpty, drawerButton, backupFileInput } = els;
   let editingId = null;
@@ -242,7 +243,17 @@ export function createNotesController({
       }, 2600);
     });
 
-    actions.append(star, edit, copy, del);
+    const postcard = document.createElement("button");
+    postcard.type = "button";
+    postcard.className = "slip-btn slip-postcard";
+    postcard.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9.5" r="1.2" fill="currentColor"/></svg>`;
+    postcard.setAttribute("aria-label", "保存为明信片图片");
+    postcard.title = "存为明信片";
+    postcard.addEventListener("click", () => {
+      if (typeof onSavePostcard === "function") onSavePostcard(item);
+    });
+
+    actions.append(star, edit, postcard, copy, del);
     li.append(text, meta, actions);
     return li;
   }
